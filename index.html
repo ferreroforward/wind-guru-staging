@@ -1799,7 +1799,9 @@ function renderSurfaceObservations() {
   // Tides for the day tab picked: today the level now and the next turns,
   // another day that day's highs and lows.
   const tides = document.getElementById("tideCards");
-  if (tides) tides.innerHTML = tideCardsHtml(forecast.spots, { dateStr: dayBuckets()[selectedDayIndex] });
+  // typeof check: a browser holding an older cached dials.js (staging before
+  // Stamp) must not lose the map and the rest of the page over the tides.
+  if (tides && typeof tideCardsHtml === "function") tides.innerHTML = tideCardsHtml(forecast.spots, { dateStr: dayBuckets()[selectedDayIndex] });
   section.style.display = renderWebcams() ? "block" : "none";
 }
 
