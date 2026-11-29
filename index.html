@@ -25,11 +25,6 @@
   .meta-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:0.92rem;color:var(--muted);}
   .meta-row button{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:0.92rem;}
   .meta-row button:hover{border-color:var(--accent);}
-  .refresh-note{flex-basis:100%;font-size:0.85rem;color:var(--muted);}
-  .refresh-note:empty{display:none;}
-  #refreshBtn{padding:11px 22px;font-size:1.02rem;font-weight:600;background:var(--accent);color:#fff;border:1px solid var(--accent);}
-  #refreshBtn:hover{background:#2568bd;border-color:#2568bd;}
-  #refreshBtn:disabled{opacity:0.7;cursor:default;}
   .update-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;font-size:0.9rem;border:1px solid var(--border);background:var(--panel);}
   .update-badge .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;}
   .update-badge.fresh{color:var(--green);border-color:rgba(24,152,99,0.3);} .update-badge.fresh .dot{background:var(--green);}
@@ -251,6 +246,11 @@
   .lvl-red{background:var(--red-bg);color:var(--red);}
   .lvl-gray{background:var(--gray-bg);color:var(--gray);}
 
+  .live-block{margin:16px 0;display:flex;flex-direction:column;gap:8px;}
+  .live-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;}
+  .live-head b{font-size:1.05rem;}
+  .live-head span{font-size:0.82rem;color:var(--muted);}
+  @media (min-width:760px){.live-block .tcards{max-width:620px;}}
   .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:0.88rem;color:var(--muted);margin:10px 0 4px;}
   .legend span.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;}
   .obs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
@@ -359,8 +359,6 @@
   </div>
   <div class="meta-row">
     <span id="genLabel">Loading forecast…</span>
-    <button id="refreshBtn">Refresh live</button>
-    <span id="refreshNote" class="refresh-note" aria-live="polite"></span>
   </div>
 </header>
 
@@ -400,6 +398,14 @@
     <div class="daily-take-eyebrow" id="dailyTakeEyebrow">🎯 Guillermo's take</div>
     <div class="daily-take-when" id="dailyTakeWhen"></div>
     <div class="daily-take-body" id="dailyTakeBody"></div>
+  </div>
+
+  <!-- Wind now and tides (Guillermo, Nov 29 2026): right under the take,
+       above the map, the same dials and tide cards as the Now page. -->
+  <div id="liveBlock" class="live-block">
+    <div class="live-head"><b>Wind now</b><span id="obsFresh"></span></div>
+    <div class="dials obs-dials" id="obsGrid"></div>
+    <div class="tcards" id="tideCards"></div>
   </div>
 
   <div id="map"></div>
@@ -503,9 +509,6 @@
   <div id="bulletinBox" style="display:none;background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:12px;padding:14px 16px;margin:16px 0;font-size:0.95rem;color:var(--muted);"></div>
 
   <div id="obsSection" style="display:none;">
-    <h2 class="section">Live surface conditions around the region</h2>
-    <div class="obs-note" id="obsFresh"></div>
-    <div class="dials obs-dials" id="obsGrid"></div>
     <div id="camBlock" style="display:none;">
       <h3 class="cam-head">📷 Webcams</h3>
       <div class="obs-note" style="margin-top:0;">Latest picture from each camera where the owner publishes one, refreshed every 2 minutes. Tap a camera for the owner's live page.</div>
@@ -566,7 +569,7 @@ const ASSET_VERSION = await fetch("data/version.json", { cache: "no-store" })
 const { SPOTS, inSector, WEBCAMS } = await import(`./assets/spots.js?v=${ASSET_VERSION}`);
 // Wind dials shared with the Now page (Guillermo, Nov 29 2026: same stations
 // and style on both pages).
-const { dialsHtml, injectDialCss } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
+const { dialsHtml, injectDialCss, tideCardsHtml } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
 injectDialCss(`.obs-dials{background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:12px;padding:10px 8px;}
   @media (min-width:760px){.obs-dials{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 6px;}}`);
 const { BC_TZ, probabilityInRange, buildForecastUrl, reshapeOpenMeteo, classifyHour, localHourAndMonth, referenceStationSpeeds, dropModels, buildMosUrl, reshapeMos, applyMos, currentPacificHourString, swellForHours, daylightWindow, isDaylightHour, liveOutflowHours } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
@@ -579,7 +582,7 @@ let selectedDayIndex = 0;
 // scheduled run, which can itself run late) leaves index 0 pointing at
 // what is now yesterday, and the page opens showing a stale day with no
 // obvious sign anything is wrong. Guarded by initialDaySet so it doesn't
-// fight the day-tab buttons or a manual "Refresh live" click afterwards.
+// fight the day-tab buttons or a newer forecast loading in afterwards.
 let initialDaySet = false;
 function syncSelectedDayToToday() {
   if (initialDaySet) return;
@@ -648,7 +651,6 @@ const bestBetsEl = document.getElementById("bestBets");
 const spotCardsEl = document.getElementById("spotCards");
 const dayTabsEl = document.getElementById("dayTabs");
 const presetsEl = document.getElementById("presets");
-const refreshBtn = document.getElementById("refreshBtn");
 
 let map, markerLayer;
 
@@ -1173,16 +1175,6 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") hideTip(); });
 
-// That day's high and low tides at the spot's nearest DFO station, in feet
-// (Guillermo, Sep 2026), e.g. "Low 1:26am 4.9ft · High 6:39am 12.8ft".
-function tideLineForDay(spot) {
-  const day = dayBuckets()[selectedDayIndex];
-  const list = (spot.tide_extremes || []).filter(t => t.date === day);
-  if (!list.length) return "";
-  const fmt = (hm) => { const [H, M] = hm.split(":").map(Number); return `${((H + 11) % 12) + 1}:${String(M).padStart(2, "0")}${H < 12 ? "am" : "pm"}`; };
-  return `<div class="tide-line">🌊 Tides${spot.tide_station ? ` (${spot.tide_station})` : ""}: ${list.map(t => `<b>${t.type === "high" ? "High" : "Low"}</b> ${fmt(t.time)} ${t.height_ft}ft`).join(" · ")}</div>`;
-}
-
 // Spots ridden on both sides of a causeway (Tsawwassen, per Guillermo Oct
 // 2026): which side works this hour, from the spot's `sides.sectors` (first
 // match wins), and whether the north side has the tide it needs. Returns
@@ -1619,7 +1611,6 @@ function renderSpotCards() {
       ${epicWindowsForDay(spot).map(w => `<div class="epic-line">🔥 Possible epic day: ${hourLabel(Number(w.start.slice(0, 2)))} to ${hourLabel(Number(w.end.slice(0, 2)))}, up to ${w.peak_kt}kt${tideRangeText(w)}</div>`).join("")}
       ${cautionLine(sp)}
       ${weedLine(sp)}
-      ${tideLineForDay(spot)}
       ${foilMode ? waveLineForDay(hours) : swellLineForDay(hours)}
       ${ecLineForDay(hours, sp)}
       ${ecExtendedLineForDay(sp, hours)}
@@ -1695,7 +1686,7 @@ function renderMap() {
 // are as old as the last forecast run, so since Oct 22 2026 the page also
 // asks the chat worker's GET /obs (the same stations it reads for the AI,
 // at most 10 minutes old, no AI involved) when it opens, every 10 minutes
-// while the tab is visible, and on "Refresh live". A newer worker reading
+// while the tab is visible. A newer worker reading
 // replaces the snapshot's for that card; wtfbc.ca only stations stay as the
 // snapshot has them.
 // Webcam link cards (WEBCAMS in spots.js, Oct 2026). Shown even when the
@@ -1803,11 +1794,13 @@ function renderSurfaceObservations() {
     if (live && isFinite(live.at) && (!byCode[code] || !isFinite(byCode[code].at) || live.at >= byCode[code].at)) byCode[code] = live;
   }
   const fresh = document.getElementById("obsFresh");
-  if (fresh) fresh.textContent = `Big number: the gust now (knots), with the wind to gust range under it. ▲▼ shows if the wind is up or down on an hour ago.${liveObs ? ` Checked at ${clockLabel(liveObs.fetchedAt)}; they update every 10 minutes while the page is open, and when you tap Refresh live.` : ""}`;
-  const cams = renderWebcams();
-  if (!Object.keys(byCode).length && !cams) { section.style.display = "none"; return; }
-  section.style.display = "block";
+  if (fresh) fresh.textContent = `Big number: the gust (knots), wind to gust under it, ▲▼ up or down on an hour ago.${liveObs ? ` Checked ${clockLabel(liveObs.fetchedAt)}, every 10 minutes.` : ""}`;
   grid.innerHTML = dialsHtml(byCode);
+  // Tides for the day tab picked: today the level now and the next turns,
+  // another day that day's highs and lows.
+  const tides = document.getElementById("tideCards");
+  if (tides) tides.innerHTML = tideCardsHtml(forecast.spots, { dateStr: dayBuckets()[selectedDayIndex] });
+  section.style.display = renderWebcams() ? "block" : "none";
 }
 
 // Official Environment Canada marine forecasts for the two zones our spots
@@ -1864,7 +1857,7 @@ function renderFreshnessBadge() {
   if (!forecast || !forecast.generated_at) return;
   const ageMs = Date.now() - new Date(forecast.generated_at).getTime();
   const isLive = !!forecast.generated_at_label && forecast.generated_at_label.includes("(live)");
-  // A client-side "Refresh live" fetch is more RECENT but less COMPLETE than
+  // A client-side live fetch (loadLive) is more RECENT but less COMPLETE than
   // the regular snapshot (see loadLive) — showing it in the same green
   // "fresh" style as a full, calibrated snapshot overstated its accuracy.
   // Yellow + "partial" is the honest version of the same "just fetched" idea.
@@ -1926,8 +1919,6 @@ async function loadStatic() {
 }
 
 async function loadLive() {
-  refreshBtn.disabled = true;
-  refreshBtn.textContent = "Refreshing…";
   try {
     const spotsOut = [];
     const refCache = {};
@@ -2012,9 +2003,6 @@ async function loadLive() {
   } catch (err) {
     genLabel.textContent = "Live fetch failed — check your connection.";
     console.error(err);
-  } finally {
-    refreshBtn.disabled = false;
-    refreshBtn.textContent = "Refresh live";
   }
 }
 
@@ -2028,67 +2016,33 @@ presetsEl.querySelectorAll("button").forEach(btn => {
     renderAll();
   });
 });
-// "Refresh live" (Oct 22 2026): reload the latest full forecast snapshot (a
-// newer server run may have landed) and the latest station readings. The
-// browser only forecast (loadLive) is now just the fallback when there is
-// no snapshot, since it skips rider feedback, the Pam Rocks nowcast and the
-// pressure check.
-// The server forecast runs at about 5am, 1pm and 5pm Pacific (12:00, 20:00
-// and 00:00 UTC in update-forecast.yml; GitHub often starts them late).
-const FORECAST_RUN_UTC_HOURS = [0, 12, 20];
-function nextForecastRunMs(now = Date.now()) {
-  const d = new Date(now);
-  for (let day = 0; day < 2; day++) {
-    for (const h of FORECAST_RUN_UTC_HOURS) {
-      const ms = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + day, h);
-      if (ms > now) return ms;
-    }
-  }
-  return null;
-}
-// Oct 28 2026 (Guillermo: "the refresh button does nothing"): it did refresh,
-// but when no newer run had landed nothing on screen changed. Now it says
-// what it checked.
-let refreshNoteTimer = null;
-function showRefreshNote(text) {
-  const el = document.getElementById("refreshNote");
-  if (!el) return;
-  el.textContent = text;
-  clearTimeout(refreshNoteTimer);
-  refreshNoteTimer = setTimeout(() => { el.textContent = ""; }, 20000);
-}
-async function refreshAll() {
-  refreshBtn.disabled = true;
-  refreshBtn.textContent = "Refreshing…";
+// The page checks for a newer forecast run by itself (Guillermo, Nov 29 2026,
+// no more "Refresh live" button): every 10 minutes while the tab is open and
+// when you come back to it. The station readings refresh on their own too
+// (refreshStations). The server forecast runs at about 5am, 1pm and 5pm.
+let forecastChecking = false, forecastCheckedAt = Date.now();
+async function checkForNewForecast() {
+  if (forecastChecking || !forecast) return;
+  forecastChecking = true;
+  forecastCheckedAt = Date.now();
   try {
-    const res = await fetch("data/forecast.json", { cache: "no-store" });
-    if (res.ok) {
-      const dayBefore = forecast ? dayBuckets()[selectedDayIndex] : null;
-      const oldRun = forecast?.generated_at;
-      forecast = await res.json();
-      const idx = dayBefore ? dayBuckets().indexOf(dayBefore) : -1;
-      if (idx !== -1) selectedDayIndex = idx;
-      const obs = refreshStations();
-      renderAll();
-      await obs;
-      const next = nextForecastRunMs();
-      const stations = liveObs && Date.now() - liveObs.fetchedAt < 60000 ? " Station readings are up to date." : "";
-      showRefreshNote(forecast.generated_at !== oldRun
-        ? `Checked at ${clockLabel(Date.now())}: newer forecast loaded.${stations}`
-        : `Checked at ${clockLabel(Date.now())}: you already have the latest forecast${next ? `; the next one is due around ${clockLabel(next).replace(":00", "")}` : ""}.${stations}`);
-    } else {
-      await refreshStations();
-      await loadLive();
-    }
-  } catch (err) {
-    genLabel.textContent = "Refresh failed. Check your connection.";
-    console.error(err);
-  } finally {
-    refreshBtn.disabled = false;
-    refreshBtn.textContent = "Refresh live";
-  }
+    const res = await fetch(`data/forecast.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const fresh = await res.json();
+    if (!fresh?.generated_at || fresh.generated_at === forecast.generated_at) return;
+    const dayBefore = dayBuckets()[selectedDayIndex];
+    forecast = fresh;
+    const idx = dayBuckets().indexOf(dayBefore);
+    selectedDayIndex = idx !== -1 ? idx : 0;
+    applyLiveOutflowHold();
+    renderAll();
+  } catch { /* keep what is on screen */ }
+  finally { forecastChecking = false; }
 }
-refreshBtn.addEventListener("click", refreshAll);
+setInterval(() => { if (!document.hidden) checkForNewForecast(); }, 10 * 60000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && Date.now() - forecastCheckedAt > 5 * 60000) checkForNewForecast();
+});
 
 // App version (which commit is actually deployed), separate from the
 // forecast-freshness badge above — see .github/workflows/stamp-version.yml.

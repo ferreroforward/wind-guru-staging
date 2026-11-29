@@ -30,6 +30,14 @@ export const DIAL_CSS = `
   .dial .n{font-size:12.5px;font-weight:600;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dial .a{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dial.stale svg{opacity:.45}
+  .tcards{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .tcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:7px 8px}
+  .tcard .th{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--muted);text-transform:uppercase;margin-bottom:3px}
+  .tcard .lvl{font-size:25px;font-weight:700}
+  .tcard .tr{font-size:14px;font-weight:600}
+  .tcard .tr.up{color:#189863}.tcard .tr.dn{color:#2f6fd6}
+  .tcard .nx{font-size:13px;color:var(--muted);margin-top:1px}
+  .tcard .nx b{color:var(--text);font-weight:600}
 `;
 // Adds the dial styles to the page once.
 export function injectDialCss(extra = "") {
@@ -91,5 +99,48 @@ export function dialsHtml(byCode, nowMs = Date.now()) {
     const when = st && isFinite(st.at) ? clockOf(st.at) : "";
     return `<div class="dial${stale ? " stale" : ""}" title="${esc(def.full)}${when ? ", " + when : ""}">${dialSvg(stale && st && nowMs - st.at > 6 * 3600000 ? null : st)}`
       + `<div class="n">${esc(def.name)}</div>${stale && when ? `<div class="a">old: ${when}</div>` : ""}</div>`;
+  }).join("");
+}
+
+// ---------- Tides ----------
+// Two cards (Guillermo, Nov 12 2026), shared by both pages: the North Shore
+// and Howe Sound read from Point Atkinson (Jericho's tide), the south from
+// Tsawwassen. Today: the level now (smooth curve between the turns of the
+// tide), rising or falling, and the next high and low. Another day: that
+// day's highs and lows.
+export const TIDE_AREAS = [
+  { spot: "jericho-spanish-banks", title: "Tide · N Shore, Howe Sd" },
+  { spot: "tsawwassen-south", title: "Tide · Delta, White Rock" },
+];
+const bcMs = (date, hm) => Date.parse(`${date}T${hm}:00-07:00`);
+const hm12 = (hm) => { const [H, M] = hm.split(":").map(Number); return `${((H + 11) % 12) + 1}${M ? ":" + String(M).padStart(2, "0") : ""}${H < 12 ? "am" : "pm"}`; };
+const bcDate = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: BC_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+export function tideNow(sd, nowMs = Date.now()) {
+  const ex = (sd?.tide_extremes || []).map((t) => ({ ...t, at: bcMs(t.date, t.time) })).filter((t) => isFinite(t.at)).sort((a, b) => a.at - b.at);
+  const i = ex.findIndex((t) => t.at > nowMs);
+  if (i <= 0) return null;
+  const a = ex[i - 1], b = ex[i];
+  const f = (nowMs - a.at) / (b.at - a.at);
+  const ft = a.height_ft + (b.height_ft - a.height_ft) * (1 - Math.cos(Math.PI * f)) / 2;
+  return { ft, rising: b.height_ft > a.height_ft, next: ex.slice(i, i + 2), station: sd.tide_station };
+}
+const turn = (x) => `<b>${x.type === "high" ? "High" : "Low"}</b> ${x.height_ft}ft ${hm12(x.time)}`;
+// spots: the forecast's spots array. dateStr: "2026-11-29" (BC), default today.
+export function tideCardsHtml(spots, { dateStr = null, nowMs = Date.now() } = {}) {
+  const today = bcDate(nowMs);
+  const day = dateStr || today;
+  return TIDE_AREAS.map((area) => {
+    const sd = (spots || []).find((s) => s.id === area.spot);
+    const head = `<div class="tcard"><div class="th">${esc(area.title)}</div>`;
+    const t = day === today ? tideNow(sd, nowMs) : null;
+    if (t) {
+      return head + `<div><span class="lvl">${t.ft.toFixed(1)}ft</span> <span class="tr ${t.rising ? "up" : "dn"}">${t.rising ? "▲ rising" : "▼ falling"}</span></div>`
+        + `<div class="nx">${t.next.map(turn).join("<br>")}</div></div>`;
+    }
+    const list = (sd?.tide_extremes || []).filter((x) => x.date === day);
+    if (!list.length) return head + `<div class="nx">No tide times for this day</div></div>`;
+    const rows = [];
+    for (let k = 0; k < list.length; k += 2) rows.push(list.slice(k, k + 2).map(turn).join(" · "));
+    return head + `<div class="nx">${rows.join("<br>")}</div></div>`;
   }).join("");
 }
