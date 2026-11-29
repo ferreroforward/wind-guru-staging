@@ -347,7 +347,7 @@ export const SPOTS = [
     // Westminster. Pleasure craft and sailing vessels must be under
     // mechanical power there; non motorized craft keep clear of the channel
     // and stay near shore; no loitering. Kiteboards: daylight only.
-    caution_note: "Not recommended by Wind Guru; shown for experienced local riders only. Port rules: wind powered craft are not allowed in the Fraser River shipping channel or within 61m of it (traffic control zone, Sand Heads to New Westminster), so stay close to shore and clear of the channel. Expert riders only, never for beginners: know self rescue and maritime rules, always give way to the heavy commercial boat traffic, and don't ride alone, or at least carry a way to call emergency services.",
+    caution_note: "Not recommended by Wind Guru. Port rules: wind powered craft are not allowed in the Fraser River shipping channel or within 61m of it (traffic control zone, Sand Heads to New Westminster), so stay close to shore and clear of the channel, and give way to commercial boat traffic.",
     // Widened to take in NNW: Guillermo's best ever session here (Sep 25
     // 2026) was in NNW 21 gusting 26 at Sand Heads. W, NW and SW remain the
     // core directions (see current_note).
@@ -596,12 +596,11 @@ export const SPOTS = [
         { dir: [120, 150], key: "se", text: "SE: works on the south side, but gusty" },
         { dir: [151, 260], key: "south", text: "South side onshore" },
         { dir: [261, 284], key: "west", text: "West: side shore on both sides" },
-        { dir: [285, 30], key: "off", text: "South side offshore, advanced only", northOnshore: true },
+        { dir: [285, 30], key: "off", text: "South side offshore", northOnshore: true },
       ],
       northMinTideFt: 10,
       otherText: "Wind along the causeway, not a usual direction here",
     },
-    caution_note: "Advanced riders only: high consequences if things go wrong, especially kiting.",
     // EC's Tsawwassen Ferry Terminal station, right at the causeway, per
     // Guillermo (Sep 2026). Replaces the White Rock METAR, 19km away.
     liveStation: { code: "vtf", name: "Tsawwassen Ferry Terminal" },
@@ -612,7 +611,7 @@ export const SPOTS = [
     mos: { point: "tsaw", offsetKt: 0 },
     thermal: { enabled: false },
     outflow: { enabled: false },
-    direction_note: "The causeway runs east to west and can be ridden on both sides. South side (most common): S and SW are onshore and can be great; SE works but is gusty; W is side shore on both sides; N and NW are offshore there, advanced riders only. North side: the opposite, so NNW is onshore; rarely used.",
+    direction_note: "The causeway runs east to west and can be ridden on both sides. South side (most common): S and SW are onshore and can be great; SE works but is gusty; W is side shore on both sides; N and NW are offshore there. North side: the opposite, so NNW is onshore; rarely used.",
     tide_note: "South side isn't foilable below about 8ft of tide. North side needs at least 10ft (it dries below that) and has little room to launch a kite."
   },
   {

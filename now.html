@@ -289,7 +289,7 @@ function renderBest() {
     return;
   }
   const { sd, sp, win, hour } = best;
-  const bits = [sp?.level, sideText(sp, hour) || hour.direction_label].filter(Boolean);
+  const bits = [sideText(sp, hour) || hour.direction_label].filter(Boolean);
   // Colours as the full page's hour strip (65%+ green, 35%+ yellow).
   const cls = (pc) => pc >= 65 ? "g" : pc >= 35 ? "y" : "n0";
   const cell = (h) => {

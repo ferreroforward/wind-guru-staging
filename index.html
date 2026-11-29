@@ -104,18 +104,6 @@
   .weed-line{background:#eaf5e6;border:1px solid #a9d39b;color:#2f5d22;border-radius:8px;padding:6px 10px;font-size:0.86rem;font-weight:600;margin:0 0 10px;}
   .caution-line{background:#fde8e8;border:1px solid #f5b5b5;color:#9b1c1c;border-radius:8px;padding:6px 10px;font-size:0.86rem;font-weight:600;margin:0 0 10px;}
   .outflow-tag{font-size:0.65rem;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:0.02em;}
-  .track-line{font-size:0.82rem;color:var(--muted);margin:0 0 10px;line-height:1.45;}
-  .track-line a{color:var(--accent);font-weight:600;cursor:pointer;}
-  .trust{display:inline-block;font-size:0.75rem;font-weight:700;padding:1px 8px;border-radius:10px;margin-right:6px;}
-  .trust.high{background:var(--green-bg);color:var(--green);}
-  .trust.medium{background:rgba(179,121,14,0.12);color:var(--yellow);}
-  .trust.low{background:var(--red-bg);color:var(--red);}
-  .trust.none{background:var(--border);color:var(--muted);}
-  .track-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px;}
-  .track-card{background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:12px;padding:12px 14px;font-size:0.88rem;color:var(--muted);line-height:1.5;}
-  .track-card .tname{font-weight:700;color:var(--text);margin-bottom:4px;}
-  .track-card .big{font-size:1.15rem;font-weight:700;color:var(--text);}
-  #accuracyBadge a{text-decoration:none;cursor:pointer;}
   .live-check{font-size:0.85rem;padding:5px 10px;border-radius:8px;margin-bottom:10px;display:inline-block;}
   .live-check.match{background:var(--green-bg);color:var(--green);}
   .live-check.mismatch{background:var(--red-bg);color:var(--red);}
@@ -371,7 +359,6 @@
   </div>
   <div class="meta-row">
     <span id="genLabel">Loading forecast…</span>
-    <span id="accuracyBadge"></span>
     <button id="refreshBtn">Refresh live</button>
     <span id="refreshNote" class="refresh-note" aria-live="polite"></span>
   </div>
@@ -526,14 +513,6 @@
     </div>
   </div>
 
-  <div id="trackSection" style="display:none;">
-    <h2 class="section" id="trackRecord">🎯 How we're doing</h2>
-    <div class="obs-note" id="trackIntro"></div>
-    <div class="track-grid" id="trackGrid"></div>
-    <div class="obs-note" id="trackRiders" style="margin-top:10px;"></div>
-    <div class="obs-note" id="trackUnmeasured" style="margin-top:6px;"></div>
-  </div>
-
   <div class="about" style="margin-top:16px;">
     <b>Explore more</b>
     <div class="links-list" style="margin-top:8px;">
@@ -554,7 +533,7 @@
     <br><br>
     <b>Tuned by local knowledge.</b> Some spots have quirky local wind patterns that generic forecasts miss — we adjust for that using real reports from local riders and nearby live wind stations, so the numbers get more accurate over time. Tap any hour on a spot’s forecast and use "Report actual conditions" to help tune it further.
     <br><br>
-    <b>Learned from a year of station data.</b> For Steveston, Tsawwassen, Erwin Park and Porteau (through Pam Rocks), the number comes from a blend of the best models fitted to a full year of Environment Canada station readings, which fixes each model's local habits. When it says 70%, it has happened about 70% of the time. It is rescored every night; see <a data-goto="trackRecord" style="color:var(--accent);font-weight:600;cursor:pointer;">How we're doing</a>.
+    <b>Learned from a year of station data.</b> For Steveston, Tsawwassen, Erwin Park and Porteau (through Pam Rocks), the number comes from a blend of the best models fitted to a full year of Environment Canada station readings, which fixes each model's local habits.
     <br><br>
     <b>Only the good options are listed below.</b> The card at the top always calls out the single windiest good-conditions hour across every spot, no matter which quick pick is selected; the lists below only include spots with a decent shot at your chosen range, to keep the page short — every spot is still shown on the map above regardless of odds.
     <br><br>
@@ -884,9 +863,7 @@ function renderWindiestCard() {
   }
   const gustText = w.hour.gust_kt != null ? `, gusting ${Math.round(w.hour.gust_kt)}` : "";
   const gustyTag = w.hour.gusty ? ` <span class="gusty-tag" title="Strong upper-level wind riding over solid surface wind — expect a choppier, more gust-prone day than the average speed alone suggests.">💨 GUSTY</span>` : "";
-  const storm = ecTopForDay(w.spot, w.hour.time.slice(0, 10));
-  const stormTag = storm && storm.hiKt >= 34 ? ` <span class="offshore-tag">⚠️ EC CALLS UP TO ${storm.hiKt}KT</span>` : "";
-  body.innerHTML = `<b>${w.spot.name}</b> · ${Math.round(w.hour.speed_kt)}kt${gustText} ${w.hour.direction_label ?? ""} at ${w.hour.time.slice(11,16)}${gustyTag}${stormTag}`;
+  body.innerHTML = `<b>${w.spot.name}</b> · ${Math.round(w.hour.speed_kt)}kt${gustText} ${w.hour.direction_label ?? ""} at ${w.hour.time.slice(11,16)}${gustyTag}`;
 }
 
 // "Possible epic day": a spot's rider verified epic setup (epicSignature in
@@ -995,15 +972,13 @@ function renderBestBets() {
     const cls = tierClass(r.probability);
     const gustText = r.hour.gust_kt != null ? `–${Math.round(r.hour.gust_kt)}` : "";
     const gustyTag = r.hour.gusty ? `<span class="gusty-tag" title="Strong upper-level wind riding over solid surface wind — expect a choppier, more gust-prone day than the average speed alone suggests.">💨 GUSTY</span>` : "";
-    const storm = ecTopForDay(r.spot, r.hour.time.slice(0, 10));
-    const offshoreTag = (r.hour.favorable_direction === false ? `<span class="offshore-tag" title="Wind direction looks offshore or otherwise not rideable here, even though the speed may be there.">⚠️ CHECK DIRECTION</span>` : "") +
-      (storm && storm.hiKt >= 34 ? `<span class="offshore-tag" title="Environment Canada calls gale or storm strength for this area on this day.">⚠️ EC CALLS UP TO ${storm.hiKt}KT</span>` : "");
+    const offshoreTag = (r.hour.favorable_direction === false ? `<span class="offshore-tag" title="Wind direction looks offshore or otherwise not rideable here, even though the speed may be there.">⚠️ CHECK DIRECTION</span>` : "");
     div.innerHTML = `
       <div class="bet-rank">${r.windiestOnly ? (foilMode ? "🌊" : "💨") : i + 1}</div>
       <div class="bet-badge ${cls}">${foilMode ? `${r.hour.waves?.ft ?? "–"}ft` : `${r.probability}%`}</div>
       <div class="bet-info">
         <div class="name">${r.spot.name} <span style="color:var(--muted);font-weight:400;font-size:0.8rem;">· ${r.spot.region}</span></div>
-        ${foilMode ? `<div class="detail">${r.hour.time.slice(11,16)} · ${waveText(r.hour)}${r.hour.waves?.side ? ` · ${r.hour.waves.side}` : ""} · ${windInfo(r.hour)}${r.hour.speed_kt >= VERY_WINDY_KT ? `<span class="gusty-tag">💨 VERY WINDY</span>` : ""}${r.spot.caution_note ? `<span class="offshore-tag" title="${r.spot.caution_note}">⚠️ ${r.spot.level === "expert" ? "EXPERTS ONLY" : r.spot.level === "advanced" ? "ADVANCED ONLY" : "PORT RULES"}</span>` : ""}</div>` : `<div class="detail">${r.hour.time.slice(11,16)} · ${r.hour.speed_kt != null ? Math.round(r.hour.speed_kt) : "–"}${gustText}kt ${r.hour.direction_label ?? ""} · <span title="Beaufort force ${beaufort(r.hour.speed_kt)?.force ?? ""} (Environment Canada wind scale)">${windTerm(r.hour.speed_kt)}</span>${gustyTag}${offshoreTag}${r.spot.caution_note ? `<span class="offshore-tag" title="${r.spot.caution_note}">⚠️ ${r.spot.level === "expert" ? "EXPERTS ONLY" : r.spot.level === "advanced" ? "ADVANCED ONLY" : "PORT RULES"}</span>` : ""}</div>`}
+        ${foilMode ? `<div class="detail">${r.hour.time.slice(11,16)} · ${waveText(r.hour)}${r.hour.waves?.side ? ` · ${r.hour.waves.side}` : ""} · ${windInfo(r.hour)}${r.hour.speed_kt >= VERY_WINDY_KT ? `<span class="gusty-tag">💨 VERY WINDY</span>` : ""}${/port rules/i.test(r.spot.caution_note || "") ? `<span class="offshore-tag" title="${r.spot.caution_note}">⚠️ PORT RULES</span>` : ""}</div>` : `<div class="detail">${r.hour.time.slice(11,16)} · ${r.hour.speed_kt != null ? Math.round(r.hour.speed_kt) : "–"}${gustText}kt ${r.hour.direction_label ?? ""} · <span title="Beaufort force ${beaufort(r.hour.speed_kt)?.force ?? ""} (Environment Canada wind scale)">${windTerm(r.hour.speed_kt)}</span>${gustyTag}${offshoreTag}${/port rules/i.test(r.spot.caution_note || "") ? `<span class="offshore-tag" title="${r.spot.caution_note}">⚠️ PORT RULES</span>` : ""}</div>`}
         ${r.windiestOnly ? `<div class="detail" style="color:var(--muted);">${foilMode ? "Biggest waves today, the spot named at the top. Under about 2ft." : `Windiest option today, the one named at the top. Under ${MIN_LIST_PROBABILITY}% odds for ${rangeLabel()}.`}</div>` : ""}
       </div>
     `;
@@ -1227,7 +1202,7 @@ function sideVerdict(sp, h) {
 
 // One sentence per run of windy hours (10kt+) on the selected day, e.g.
 // "South side onshore 1pm to 3pm (SW). West: side shore on both sides 4pm
-// (W). South side offshore, advanced only, 5pm to 8pm (NW); north side
+// (W). South side offshore, 5pm to 8pm (NW); north side
 // onshore, tide 10ft+ from 6pm to 8pm."
 function sideLineForDay(sp, hours) {
   if (!sp?.sides) return "";
@@ -1332,7 +1307,7 @@ function ecLineForDay(hours, sp) {
   const modelsHi = Math.round(Math.max(...hit.map(h => h.speed_kt ?? 0)));
   const from = hourLabel(Number(hit[0].time.slice(11, 13)));
   const range = e.hi_kt !== e.lo_kt ? `${e.lo_kt} to ${e.hi_kt}` : `${e.lo_kt}`;
-  return `<div class="tide-line">📻 ${warn ? `<b>${warn[0].toUpperCase()}${warn.slice(1)} in effect.</b> ` : ""}Environment Canada calls ${e.direction_label} ${range}kt from about ${from}, stronger than the models here (${models === modelsHi ? models : `${models} to ${modelsHi}`}kt). Check the live readings before you go.</div>`;
+  return `<div class="tide-line">📻 ${warn ? `<b>${warn[0].toUpperCase()}${warn.slice(1)} in effect.</b> ` : ""}Environment Canada calls ${e.direction_label} ${range}kt from about ${from}, stronger than the models here (${models === modelsHi ? models : `${models} to ${modelsHi}`}kt).</div>`;
 }
 
 // EC's extended forecast (days 3 to 5, Nov 3 2026, rules.js
@@ -1355,28 +1330,8 @@ function ecExtendedLineForDay(sp, hours) {
   const models = Math.round(Math.max(...hours.map(h => h.speed_kt ?? 0)));
   if ((best.loKt + best.hiKt) / 2 < models + 4) return "";
   const text = d.text.replace(/\s*knots\b/gi, "").replace(/\s+/g, " ").replace(/^./, c => c.toLowerCase());
-  return `<div class="tide-line">📻 Environment Canada's outlook for ${d.day}: ${text}. That's stronger than the models, which show up to ${models}kt here. EC's outlook has often run high, so check again closer to the day.</div>`;
+  return `<div class="tide-line">📻 Environment Canada's outlook for ${d.day}: ${text}. That's stronger than the models, which show up to ${models}kt here.</div>`;
 }
-// EC calling gale or storm strength for a spot's area on the day (Nov 3
-// 2026, Guillermo: one day this week was forecast at 50 knots). The odds
-// for "18kt and up" don't say "too much", so the card does.
-function ecTopForDay(sp, dateStr) {
-  const b = forecast.marine_bulletins?.[sp.marineZone];
-  if (!b) return null;
-  let top = null;
-  for (const seg of b.parsed?.segments || []) if (seg.dateStr === dateStr && !seg.isException && seg.hiKt != null && (!top || seg.hiKt > top.hiKt)) top = seg;
-  const ext = (b.extended || []).find(d => d.dateStr === dateStr);
-  if (ext?.top && (!top || ext.top.hiKt > top.hiKt)) top = ext.top;
-  return top;
-}
-function stormLineForDay(sp, hours) {
-  if (!hours.length) return "";
-  const top = ecTopForDay(sp, hours[0].time.slice(0, 10));
-  if (!top || top.hiKt < 34) return "";
-  const strength = top.hiKt >= 48 ? "storm" : "gale";
-  return `<div class="caution-line">⚠️ Environment Canada calls ${top.directionLabel ? top.directionLabel + " " : ""}${top.loKt} to ${top.hiKt}kt in this area (${strength} strength). Too strong for most riders: check the warning and the live readings before you go.</div>`;
-}
-
 // The EC warning in effect for a spot's marine area, named on its EC line
 // (Oct 28 2026).
 function ecWarningName(sp) {
@@ -1658,16 +1613,14 @@ function renderSpotCards() {
     card.dataset.spot = sp.id;
     card.innerHTML = `
       <div class="head">
-        <div><span class="name">${sp.name}</span> <span class="region">· ${sp.region} · ${sp.level}</span></div>
+        <div><span class="name">${sp.name}</span> <span class="region">· ${sp.region}</span></div>
         <div class="sports">${sp.sports.join(" · ")}</div>
       </div>
       ${epicWindowsForDay(spot).map(w => `<div class="epic-line">🔥 Possible epic day: ${hourLabel(Number(w.start.slice(0, 2)))} to ${hourLabel(Number(w.end.slice(0, 2)))}, up to ${w.peak_kt}kt${tideRangeText(w)}</div>`).join("")}
       ${cautionLine(sp)}
       ${weedLine(sp)}
-      ${trackLine(sp)}
       ${tideLineForDay(spot)}
       ${foilMode ? waveLineForDay(hours) : swellLineForDay(hours)}
-      ${stormLineForDay(sp, hours)}
       ${ecLineForDay(hours, sp)}
       ${ecExtendedLineForDay(sp, hours)}
       ${outflowLineForDay(hours)}
@@ -1935,26 +1888,6 @@ function renderFreshnessBadge() {
   genLabel.title = forecast.generated_at_label;
 }
 
-// Forecast track record (Oct 2026). Two honest sources:
-//  1. data/mos-score.json, rescored every night by mos-nightly.yml: the last
-//     30 days of the learned blend against the Environment Canada station
-//     each spot is tuned to (spot.mos.point). Typical miss in knots, share of
-//     windy hours (threshold_kt and up) we called, share of our windy calls
-//     that did not happen.
-//  2. Rider reports from apply-feedback.mjs (forecast.rider_feedback).
-// The live verification log is NOT used: it only keeps the misses, so it
-// would make every spot look worse than it is.
-function trustLevel(l) {
-  if (!l || !l.n) return null;
-  if (l.caught >= 0.7 && l.false_alarms <= 0.25 && l.mae_kt <= 3) return { cls: "high", label: "High trust" };
-  if (l.caught < 0.5 || l.mae_kt > 3.5) return { cls: "low", label: "Low trust" };
-  return { cls: "medium", label: "Medium trust" };
-}
-function trackFor(sp) {
-  const pt = sp?.mos?.point ? forecast?.mos_score?.points?.[sp.mos.point] : null;
-  const t = trustLevel(pt?.learned);
-  return t ? { pt, t } : null;
-}
 const pctOf = (x) => `${Math.round(x * 100)}%`;
 // Any element with data-goto="id" scrolls to that section.
 document.addEventListener("click", (e) => {
@@ -1963,67 +1896,9 @@ document.addEventListener("click", (e) => {
   e.preventDefault();
   document.getElementById(a.dataset.goto)?.scrollIntoView({ behavior: "smooth", block: "start" });
 });
-function trackLine(sp) {
-  const tr = trackFor(sp);
-  if (!tr) return "";
-  const l = tr.pt.learned, ms = forecast.mos_score;
-  return `<div class="track-line"><span class="trust ${tr.t.cls}">${tr.t.label}</span>Last ${ms.window_days} days at ${tr.pt.station}: typical miss ${l.mae_kt}kt, caught ${pctOf(l.caught)} of the ${ms.threshold_kt}kt+ hours, ${pctOf(l.false_alarms)} false alarms. <a data-goto="trackRecord">How we're doing</a></div>`;
-}
-
-function renderTrackRecord() {
-  const sec = document.getElementById("trackSection");
-  if (!sec) return;
-  const ms = forecast?.mos_score;
-  const measured = SPOTS.map(sp => ({ sp, tr: trackFor(sp) })).filter(x => x.tr);
-  const fb = forecast?.rider_feedback;
-  if (!measured.length && !fb?.accuracy) { sec.style.display = "none"; return; }
-  sec.style.display = "";
-  const updated = ms?.updated_at ? new Date(ms.updated_at).toLocaleDateString("en-CA", { timeZone: BC_TZ, month: "short", day: "numeric" }) : "";
-  document.getElementById("trackIntro").textContent = ms
-    ? `Every night we check the last ${ms.window_days} days of our forecasts against what the nearest Environment Canada station actually measured. A "windy hour" is ${ms.threshold_kt}kt or more. Last checked ${updated}.`
-    : "";
-  document.getElementById("trackGrid").innerHTML = measured.map(({ sp, tr }) => {
-    const l = tr.pt.learned;
-    const top = (l.reliability || []).filter(b => b.n >= 10).slice(-1)[0];
-    const pa = tr.pt.plain_average;
-    const plain = pa?.caught != null ? `<div style="margin-top:4px;font-size:0.8rem;">Raw models on their own: typical miss ${pa.mae_kt}kt, caught ${pctOf(pa.caught)}.</div>` : "";
-    return `<div class="track-card">
-      <div class="tname">${sp.name}</div>
-      <span class="trust ${tr.t.cls}">${tr.t.label}</span><span style="font-size:0.8rem;">scored at ${tr.pt.station}</span>
-      <div style="margin-top:6px;"><span class="big">${pctOf(l.caught)}</span> of windy hours caught</div>
-      <div>Typical miss <b>${l.mae_kt}kt</b> · false alarms <b>${pctOf(l.false_alarms)}</b></div>
-      ${top ? `<div style="margin-top:4px;font-size:0.82rem;">When we said ${top.range.replace("-", " to ")}, it happened ${pctOf(top.happened)} of the time (${top.n} hours).</div>` : ""}
-      ${plain}
-    </div>`;
-  }).join("");
-  const acc = fb?.accuracy;
-  const dir = fb?.direction?.spots ? Object.entries(fb.direction.spots).filter(([, d]) => d.reports >= 3) : [];
-  const nameOf = (id) => SPOTS.find(s => s.id === id)?.name ?? id;
-  document.getElementById("trackRiders").innerHTML = acc
-    ? `<b>From rider reports:</b> ${pctOf(acc.hit_rate)} of ${acc.sample_size} reports were within ${acc.tolerance_kt}kt of what we forecast.` +
-      (dir.length ? ` Wind direction called within ${fb.direction.match_deg}°: ${dir.map(([id, d]) => `${nameOf(id)} ${pctOf(d.hit_rate)} of ${d.reports}`).join(", ")}.` : "") +
-      ` Every report you send makes these numbers sharper.`
-    : `<b>From rider reports:</b> not enough yet to score. Tap any hour and use "Report actual conditions".`;
-  const unmeasured = SPOTS.filter(sp => !trackFor(sp)).map(sp => sp.name);
-  document.getElementById("trackUnmeasured").textContent = unmeasured.length
-    ? `Not measured yet: ${unmeasured.join(", ")}. These spots have no long station record to score against, so we lean on rider reports and live checks there.`
-    : "";
-}
-
-// Small chip in the header that jumps to the track record panel.
-function renderAccuracyBadge() {
-  const el = document.getElementById("accuracyBadge");
-  if (!el) return;
-  const pts = forecast?.mos_score?.points;
-  const any = pts && Object.values(pts).some(p => p.learned?.n);
-  el.innerHTML = any ? `<a class="update-badge" data-goto="trackRecord" title="How accurate our forecasts have been over the last 30 days">🎯 Track record</a>` : "";
-}
-
 function renderAll() {
   if (!forecast) return;
   renderFreshnessBadge();
-  renderAccuracyBadge();
-  renderTrackRecord();
   if (!freshnessTimer) freshnessTimer = setInterval(renderFreshnessBadge, 60000); // keep "Xm ago" live while the tab is open
   renderBulletin();
   renderDayTabs();
