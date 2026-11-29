@@ -357,7 +357,7 @@
       <div class="alerts-status" id="alertsStatus"></div>
     </form>
   </div>
-  <div class="meta-row">
+  <div class="meta-row" id="metaRow">
     <span id="genLabel">Loading forecast…</span>
   </div>
 </header>
@@ -1881,6 +1881,11 @@ function renderFreshnessBadge() {
   }
   genLabel.innerHTML = `<span class="update-badge ${cls}" title="${forecast.generated_at_label}"><span class="dot"></span>${statusText}</span>${notes.length ? " " + notes.join(" ") : ""}`;
   genLabel.title = forecast.generated_at_label;
+  // Shown only when something is off (Guillermo, Nov 29 2026: "it takes
+  // space"): a forecast over 14 hours old, or a spot with older or missing
+  // hours. A fresh forecast, or the browser's own live fetch, shows nothing.
+  const row = document.getElementById("metaRow");
+  if (row) row.style.display = notes.length || (!isLive && cls !== "fresh") ? "" : "none";
 }
 
 const pctOf = (x) => `${Math.round(x * 100)}%`;
