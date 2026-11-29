@@ -518,7 +518,7 @@
   <div id="obsSection" style="display:none;">
     <h2 class="section">Live surface conditions around the region</h2>
     <div class="obs-note" id="obsFresh"></div>
-    <div class="obs-grid" id="obsGrid"></div>
+    <div class="dials obs-dials" id="obsGrid"></div>
     <div id="camBlock" style="display:none;">
       <h3 class="cam-head">📷 Webcams</h3>
       <div class="obs-note" style="margin-top:0;">Latest picture from each camera where the owner publishes one, refreshed every 2 minutes. Tap a camera for the owner's live page.</div>
@@ -585,6 +585,11 @@ const ASSET_VERSION = await fetch("data/version.json", { cache: "no-store" })
   .then(r => (r.ok ? r.json() : null)).then(v => v?.version).catch(() => null)
   ?? String(Math.floor(Date.now() / 600000));
 const { SPOTS, inSector, WEBCAMS } = await import(`./assets/spots.js?v=${ASSET_VERSION}`);
+// Wind dials shared with the Now page (Guillermo, Nov 29 2026: same stations
+// and style on both pages).
+const { dialsHtml, injectDialCss } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
+injectDialCss(`.obs-dials{background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:12px;padding:10px 8px;}
+  @media (min-width:760px){.obs-dials{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 6px;}}`);
 const { BC_TZ, probabilityInRange, buildForecastUrl, reshapeOpenMeteo, classifyHour, localHourAndMonth, referenceStationSpeeds, dropModels, buildMosUrl, reshapeMos, applyMos, currentPacificHourString, swellForHours, daylightWindow, isDaylightHour, liveOutflowHours } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
 
 let forecast = null; // loaded forecast.json shape
@@ -1789,22 +1794,6 @@ let liveObs = null; // { fetchedAt, byCode, pressure, pressureHistory } from GET
 function clockLabel(ms) {
   return new Date(ms).toLocaleTimeString("en-US", { timeZone: BC_TZ, hour: "numeric", minute: "2-digit" }).replace(" AM", "am").replace(" PM", "pm");
 }
-function mergeLiveStation(s) {
-  const live = liveObs?.byCode?.[OBS_CODES[s.name]];
-  if (!live || !isFinite(live.at)) return s;
-  // Snapshot reading time, when the run recorded its age.
-  const snapAt = s.observed_age_min != null && forecast?.generated_at ? Date.parse(forecast.generated_at) - s.observed_age_min * 60000 : null;
-  if (snapAt != null && live.at <= snapAt) return s;
-  const mins = Math.max(0, Math.round((Date.now() - live.at) / 60000));
-  return {
-    ...s,
-    direction_label: live.dir,
-    speed_kt: live.kt,
-    gust_kt: live.gust,
-    temp_c: live.temp ?? s.temp_c,
-    observed_local_time: `${clockLabel(live.at)} (${mins < 1 ? "just now" : mins < 120 ? `${mins} min ago` : `${Math.round(mins / 60)}h ago`})`,
-  };
-}
 // Porteau live outflow hold (Oct 29 2026, rules.js liveOutflowHours): the
 // newest hourly Pam Rocks reading from the chat worker is often hours newer
 // than the forecast run, so the page holds the Porteau outflow near it for
@@ -1846,31 +1835,26 @@ document.addEventListener("visibilitychange", () => {
 function renderSurfaceObservations() {
   const section = document.getElementById("obsSection");
   const grid = document.getElementById("obsGrid");
-  const stations = (forecast.surface_observations?.stations || []).map(mergeLiveStation);
+  // The same eight dials as the Now page (assets/dials.js). Live readings
+  // from the chat worker; until they arrive (or if it's down), the forecast
+  // run's own board readings for the same stations.
+  const byCode = {};
+  const runAt = forecast?.generated_at ? Date.parse(forecast.generated_at) : null;
+  for (const s of forecast.surface_observations?.stations || []) {
+    const code = OBS_CODES[s.name];
+    if (!code || s.speed_kt == null) continue;
+    const at = runAt != null && s.observed_age_min != null ? runAt - s.observed_age_min * 60000 : runAt;
+    byCode[code] = { at, kt: s.speed_kt, gust: s.gust_kt, dir: s.direction_label };
+  }
+  for (const [code, live] of Object.entries(liveObs?.byCode || {})) {
+    if (live && isFinite(live.at) && (!byCode[code] || !isFinite(byCode[code].at) || live.at >= byCode[code].at)) byCode[code] = live;
+  }
   const fresh = document.getElementById("obsFresh");
-  if (fresh) fresh.textContent = liveObs ? `Station readings checked at ${clockLabel(liveObs.fetchedAt)}. They update when you open the page, every 10 minutes while it's open, and when you tap Refresh live.` : "";
+  if (fresh) fresh.textContent = `Big number: the gust now (knots), with the wind to gust range under it. ▲▼ shows if the wind is up or down on an hour ago.${liveObs ? ` Checked at ${clockLabel(liveObs.fetchedAt)}; they update every 10 minutes while the page is open, and when you tap Refresh live.` : ""}`;
   const cams = renderWebcams();
-  if (!stations.length && !cams) { section.style.display = "none"; return; }
+  if (!Object.keys(byCode).length && !cams) { section.style.display = "none"; return; }
   section.style.display = "block";
-  grid.innerHTML = stations.map(s => {
-    const isCalm = s.direction_label === "calm" || (s.speed_kt === 0 && !s.direction_label);
-    const reading = isCalm
-      ? `Calm`
-      : `${s.direction_label ?? ""} ${Math.round(s.speed_kt)}${s.gust_kt != null ? `–${Math.round(s.gust_kt)}` : ""}<span class="unit">kt</span>`;
-    const metaBits = [];
-    if (s.observed_local_time) metaBits.push(s.observed_local_time);
-    if (s.temp_c != null) metaBits.push(`${s.temp_c}°C`);
-    const nameHtml = s.source_url
-      ? `<a href="${s.source_url}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">${s.name}</a>`
-      : s.name;
-    return `
-      <div class="obs-card">
-        <div class="obs-name">${nameHtml}</div>
-        <div class="obs-reading">${reading}</div>
-        <div class="obs-meta">${metaBits.join(" · ")}</div>
-      </div>
-    `;
-  }).join("");
+  grid.innerHTML = dialsHtml(byCode);
 }
 
 // Official Environment Canada marine forecasts for the two zones our spots
