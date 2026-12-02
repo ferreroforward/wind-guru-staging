@@ -583,20 +583,25 @@ export const SPOTS = [
     level: "advanced",
     // The causeway runs east to west and is ridden on both sides (Guillermo,
     // Oct 2026). South side (the usual one): S and SW are onshore and can be
-    // great; SE works but is gusty; W is side shore on both sides; NW and N
-    // are offshore on the south side, advanced only. North side: the mirror
-    // image (NNW is onshore), but it needs 10ft+ of tide (dries below that)
-    // and there's little room to launch a kite, so it's rarely used.
-    // Something works from SE round through W to N, so all of that is
-    // favorable; `sides` below says which side, hour by hour (index.html
-    // sideVerdict, sideLineForDay and the hour popup). First match wins.
-    favorable_deg: [[120, 30]],
+    // great; SE works but is gusty; W is side shore on both sides. North side:
+    // NW and N are onshore there, but it needs 10ft+ of tide (dries below
+    // that) and there's little room to launch a kite, so it's rarely used.
+    // Dec 2 2026 (Guillermo): N, NE and NW are offshore on the south side and
+    // that is the one dangerous case here (on a kite you can be blown out and
+    // not get back to shore); every other direction is side shore or onshore
+    // on the south side, so E counts too. NE has no north side fallback, so
+    // it is the one direction that isn't favorable. `sides` below says which
+    // side, hour by hour (index.html sideVerdict, sideLineForDay and the hour
+    // popup; now.html sideText). First match wins.
+    favorable_deg: [[70, 30]],
     sides: {
       sectors: [
+        { dir: [70, 119], key: "east", text: "East: side shore on the south side" },
         { dir: [120, 150], key: "se", text: "SE: works on the south side, but gusty" },
         { dir: [151, 260], key: "south", text: "South side onshore" },
         { dir: [261, 284], key: "west", text: "West: side shore on both sides" },
-        { dir: [285, 30], key: "off", text: "South side offshore", northOnshore: true },
+        { dir: [285, 30], key: "off", text: "South side offshore (N, NW): you can be blown out and not get back, especially on a kite", northOnshore: true },
+        { dir: [31, 69], key: "ne", text: "NE: offshore on the south side, you can be blown out and not get back, especially on a kite" },
       ],
       northMinTideFt: 10,
       otherText: "Wind along the causeway, not a usual direction here",
@@ -611,7 +616,7 @@ export const SPOTS = [
     mos: { point: "tsaw", offsetKt: 0 },
     thermal: { enabled: false },
     outflow: { enabled: false },
-    direction_note: "The causeway runs east to west and can be ridden on both sides. South side (most common): S and SW are onshore and can be great; SE works but is gusty; W is side shore on both sides; N and NW are offshore there. North side: the opposite, so NNW is onshore; rarely used.",
+    direction_note: "The causeway runs east to west and can be ridden on both sides. South side (most common): S and SW are onshore and can be great; SE works but is gusty; E and W are side shore. N, NE and NW are offshore on the south side: that's the danger here, you can be blown out and not get back to shore, especially on a kite. North side: NW and N are onshore there; rarely used.",
     tide_note: "South side isn't foilable below about 8ft of tide. North side needs at least 10ft (it dries below that) and has little room to launch a kite."
   },
   {
