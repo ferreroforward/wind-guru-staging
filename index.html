@@ -414,6 +414,7 @@
     <span><span class="dot" style="background:#e3b23c"></span>Maybe (35–64%)</span>
     <span><span class="dot" style="background:#e0546b"></span>Unlikely (&lt;35%)</span>
     <span><span class="dot" style="background:#4a5776"></span>No data / calm</span>
+    <span>➤ Live wind now at the stations (knots, g = gust; arrow points where it blows)</span>
   </div>
 
   <h2 class="section" id="bestBetsHeading">Best bets for your range, today's window</h2>
@@ -570,9 +571,9 @@ const ASSET_VERSION = await fetch("data/version.json", { cache: "no-store" })
 const { SPOTS, inSector, WEBCAMS } = await import(`./assets/spots.js?v=${ASSET_VERSION}`);
 // Wind dials shared with the Now page (Guillermo, Nov 29 2026: same stations
 // and style on both pages).
-const { dialsHtml, injectDialCss, tideCardsHtml } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
+const { dialsHtml, injectDialCss, tideCardsHtml, windPins, WIND_PIN_CSS } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
 injectDialCss(`.obs-dials{background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:12px;padding:10px 8px;}
-  @media (min-width:760px){.obs-dials{grid-template-columns:repeat(9,minmax(0,1fr));gap:8px 6px;}}`);
+  @media (min-width:760px){.obs-dials{grid-template-columns:repeat(9,minmax(0,1fr));gap:8px 6px;}}` + (WIND_PIN_CSS || ""));
 const { BC_TZ, probabilityInRange, buildForecastUrl, reshapeOpenMeteo, classifyHour, localHourAndMonth, referenceStationSpeeds, dropModels, buildMosUrl, reshapeMos, applyMos, currentPacificHourString, swellForHours, daylightWindow, isDaylightHour, liveOutflowHours } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
 
 let forecast = null; // loaded forecast.json shape
@@ -653,7 +654,7 @@ const spotCardsEl = document.getElementById("spotCards");
 const dayTabsEl = document.getElementById("dayTabs");
 const presetsEl = document.getElementById("presets");
 
-let map, markerLayer;
+let map, markerLayer, windLayer, lastWindByCode = null;
 
 function initMap() {
   map = L.map("map", { scrollWheelZoom: false });
@@ -662,6 +663,7 @@ function initMap() {
     maxZoom: 19,
   }).addTo(map);
   markerLayer = L.layerGroup().addTo(map);
+  windLayer = L.layerGroup().addTo(map);
   // Fit to every monitored spot rather than a fixed center/zoom, so the
   // whole set stays visible as spots are added, removed, or moved.
   const bounds = L.latLngBounds(SPOTS.map(sp => [sp.lat, sp.lon]));
@@ -1696,6 +1698,22 @@ function renderMap() {
     }).addTo(markerLayer);
     marker.bindPopup(`<b>${sp.name}</b><br>${pct === null ? "no data" : outflow ? "Outflow, not inflow: not ridden here" : sp.neverRecommend ? `Not recommended; experienced locals only (${pct}% chance of ${rangeLabel()})` : foilMode ? `Waves up to ${bestWindowForSpot(spot)?.hour.waves?.ft ?? "?"}ft today` : works ? `${pct}% chance it works (Pam Rocks outflow 22kt+)` : pct + "% chance of " + rangeLabel()}`);
   });
+  renderWindPins();
+}
+
+// Live wind on the map (Guillermo, Dec 10 2026, like halibutbank.ca's
+// station map): the same stations and readings as the dials, as small pins
+// with an arrow (where the wind blows to) and wind g gust in knots.
+function renderWindPins() {
+  if (!map || !windLayer || typeof windPins !== "function") return;
+  windLayer.clearLayers();
+  for (const p of windPins(lastWindByCode || {})) {
+    if (!isFinite(p.def.lat) || !isFinite(p.def.lon)) continue;
+    L.marker([p.def.lat, p.def.lon], {
+      icon: L.divIcon({ className: "wind-pin", html: p.html, iconSize: [0, 0], iconAnchor: [0, 0] }),
+      keyboard: false, zIndexOffset: 500, title: p.title,
+    }).bindPopup(p.title).addTo(windLayer);
+  }
 }
 
 // "Live surface conditions" board: real observed readings (not forecast) —
@@ -1815,6 +1833,8 @@ function renderSurfaceObservations() {
   const fresh = document.getElementById("obsFresh");
   if (fresh) fresh.textContent = `Big number: the gust (knots), wind to gust under it, ▲▼ up or down on an hour ago.${liveObs ? ` Checked ${clockLabel(liveObs.fetchedAt)}, every 10 minutes.` : ""}`;
   grid.innerHTML = dialsHtml(byCode);
+  lastWindByCode = byCode;
+  renderWindPins();
   // Tides for the day tab picked: today the level now and the next turns,
   // another day that day's highs and lows.
   const tides = document.getElementById("tideCards");

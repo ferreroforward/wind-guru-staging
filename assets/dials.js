@@ -16,15 +16,15 @@ const BC_TZ = "Etc/GMT+7";
 // three by area: Howe Sound and the North Shore, English Bay and the open
 // Strait, then the Delta and Boundary Bay.
 export const DIAL_STATIONS = [
-  { code: "was", name: "Pam Rocks", full: "Pam Rocks, Howe Sound (Porteau)" },
-  { code: "kiteloop", name: "Squamish", full: "Squamish terminal sensor" },
-  { code: "wsb", name: "Pt Atkinson", full: "Point Atkinson (Erwin Park, North Shore)" },
-  { code: "jsca", name: "Jericho", full: "Jericho Sailing Centre beach station" },
-  { code: "46304", name: "English Bay", full: "English Bay buoy" },
-  { code: "46146", name: "Halibut Bank", full: "Halibut Bank buoy (open Strait)" },
-  { code: "wvf", name: "Sand Heads", full: "Sand Heads (Strait, Delta)" },
-  { code: "vtf", name: "Tsawwassen", full: "Tsawwassen Ferry Terminal" },
-  { code: "crpile", name: "Crescent Bch", full: "Crescent Beach Ocean station, Boundary Bay (City of Surrey, via halibutbank.ca)" },
+  { code: "was", pin: "l", lat: 49.488, lon: -123.3, name: "Pam Rocks", full: "Pam Rocks, Howe Sound (Porteau)" },
+  { code: "kiteloop", pin: "r", lat: 49.689, lon: -123.158, name: "Squamish", full: "Squamish terminal sensor" },
+  { code: "wsb", pin: "tl", lat: 49.33, lon: -123.265, name: "Pt Atkinson", full: "Point Atkinson (Erwin Park, North Shore)" },
+  { code: "jsca", pin: "br", lat: 49.28, lon: -123.2, name: "Jericho", full: "Jericho Sailing Centre beach station" },
+  { code: "46304", pin: "l", lat: 49.3, lon: -123.36, name: "English Bay", full: "English Bay buoy" },
+  { code: "46146", pin: "r", lat: 49.337, lon: -123.731, name: "Halibut Bank", full: "Halibut Bank buoy (open Strait)" },
+  { code: "wvf", pin: "l", lat: 49.107, lon: -123.3, name: "Sand Heads", full: "Sand Heads (Strait, Delta)" },
+  { code: "vtf", pin: "b", lat: 49.007, lon: -123.13, name: "Tsawwassen", full: "Tsawwassen Ferry Terminal" },
+  { code: "crpile", pin: "b", lat: 49.0122, lon: -122.9411, name: "Crescent Bch", full: "Crescent Beach Ocean station, Boundary Bay (City of Surrey, via halibutbank.ca)" },
 ];
 
 export const DIAL_CSS = `
@@ -148,3 +148,51 @@ export function tideCardsHtml(spots, { dateStr = null, nowMs = Date.now() } = {}
     return head + `<div class="nx">${rows.join("<br>")}</div></div>`;
   }).join("");
 }
+
+// ---------- Wind on the map (Dec 10 2026) ----------
+// Guillermo: show the live wind on the full page's map, like halibutbank.ca's
+// station map. One small pin per dial station: an arrow pointing where the
+// wind blows to, and "wind g gust" in knots, coloured like the dial bands.
+const DIRS16 = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+export function dirDeg(st) {
+  if (isFinite(st?.dir_deg)) return st.dir_deg;
+  const i = DIRS16.indexOf(String(st?.dir || "").toUpperCase());
+  return i < 0 ? null : i * 22.5;
+}
+export function windColor(kt) {
+  const z = ZONES.find(([a, b]) => kt >= a && kt < b) || ZONES[ZONES.length - 1];
+  return z[2];
+}
+// byCode as for dialsHtml. Returns [{ def, st, stale, html, title }] for the
+// stations with a reading under 6 hours old.
+export function windPins(byCode, nowMs = Date.now()) {
+  return DIAL_STATIONS.map((def) => {
+    const st = byCode?.[def.code];
+    if (!st || st.kt == null || !isFinite(st.at) || nowMs - st.at > 6 * 3600000) return null;
+    const stale = nowMs - st.at > 100 * 60000;
+    const kt = Math.round(st.kt), gust = st.gust != null && st.gust > st.kt ? Math.round(st.gust) : null;
+    const deg = st.dir === "calm" || kt === 0 ? null : dirDeg(st);
+    const bg = windColor(gust ?? kt);
+    const dark = (gust ?? kt) >= 12 && (gust ?? kt) < 25;
+    const arrow = deg == null ? "" : `<svg viewBox="0 0 20 20" width="16" height="16" style="transform:rotate(${deg + 180}deg)"><path d="M10 2 L15 15 L10 12 L5 15 Z" fill="${dark ? "#fff" : "#1b2438"}"/></svg>`;
+    // A dot on the station and the label beside it (def.pin: l, r, b, tl,
+    // br), so nearby stations and the spot circles stay readable.
+    const html = `<div class="wpinw p-${def.pin || "r"}"><span class="wdot"></span><div class="wpin${stale ? " old" : ""}" style="background:${bg};color:${dark ? "#fff" : "#1b2438"}">${arrow}<b>${kt === 0 ? "calm" : kt}${gust != null ? `<small>g${gust}</small>` : ""}</b></div></div>`;
+    const title = `${def.full}: ${st.dir === "calm" || kt === 0 ? "calm" : `${st.dir || ""} ${kt}${gust != null ? ` gusting ${gust}` : ""}kt`}, ${clockOf(st.at)}${stale ? " (old)" : ""}`;
+    return { def, st, stale, html, title };
+  }).filter(Boolean);
+}
+export const WIND_PIN_CSS = `
+  .wpinw{position:relative;width:0;height:0}
+  .wpinw .wdot{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#1b2438;border:1px solid #fff}
+  .wpinw .wpin{position:absolute}
+  .p-r .wpin{left:6px;top:0;transform:translateY(-50%)}
+  .p-l .wpin{right:6px;top:0;transform:translateY(-50%)}
+  .p-b .wpin{top:6px;left:0;transform:translateX(-50%)}
+  .p-br .wpin{left:4px;top:4px}
+  .p-tl .wpin{right:4px;bottom:4px}
+  .wpin{display:inline-flex;align-items:center;gap:2px;padding:2px 6px 2px 3px;border-radius:12px;font:700 12px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap;border:1px solid rgba(255,255,255,.8)}
+  .wpin small{font-weight:600;font-size:10.5px;opacity:.9;margin-left:1px}
+  .wpin.old{opacity:.55}
+  .wind-pin{background:none;border:none}
+`;
