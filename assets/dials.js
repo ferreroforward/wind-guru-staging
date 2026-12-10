@@ -149,6 +149,15 @@ export function tideCardsHtml(spots, { dateStr = null, nowMs = Date.now() } = {}
   }).join("");
 }
 
+// Map only (Dec 10 2026, Guillermo): upstream stations for Boundary Bay,
+// White Rock and the Ferry Terminal on S to SE winds. Read by the chat
+// worker from halibutbank.ca; not dials.
+export const MAP_STATIONS = [
+  { code: "cpmw1", pin: "l", lat: 48.86, lon: -122.756, name: "Cherry Pt", full: "Cherry Point, Washington (NOAA): upstream for Boundary Bay and White Rock" },
+  { code: "kbli", pin: "r", lat: 48.80, lon: -122.53, name: "Bellingham", full: "Bellingham Airport, Washington: upstream for Boundary Bay and White Rock" },
+  { code: "wez", pin: "l", lat: 48.783, lon: -123.047, name: "Saturna", full: "Saturna Island, East Point: upstream for the Ferry Terminal" },
+];
+
 // ---------- Wind on the map (Dec 10 2026) ----------
 // Guillermo: show the live wind on the full page's map, like halibutbank.ca's
 // station map. One small pin per dial station: an arrow pointing where the
@@ -166,7 +175,7 @@ export function windColor(kt) {
 // byCode as for dialsHtml. Returns [{ def, st, stale, html, title }] for the
 // stations with a reading under 6 hours old.
 export function windPins(byCode, nowMs = Date.now()) {
-  return DIAL_STATIONS.map((def) => {
+  return [...DIAL_STATIONS, ...MAP_STATIONS].map((def) => {
     const st = byCode?.[def.code];
     if (!st || st.kt == null || !isFinite(st.at) || nowMs - st.at > 6 * 3600000) return null;
     const stale = nowMs - st.at > 100 * 60000;

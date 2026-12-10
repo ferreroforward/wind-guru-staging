@@ -115,7 +115,7 @@ const EC_STATIONS = [
   { code: "yvr", name: "Vancouver Airport" },
   { code: "46146", name: "Halibut Bank buoy" },
 ];
-const STATION_NAMES = { ...Object.fromEntries(EC_STATIONS.map((s) => [s.code, s.name])), jsca: "Jericho Sailing Centre (beach)", kiteloop: "Squamish terminal sensor (Kiteloop)", crpile: "Crescent Beach Ocean station (City of Surrey)" };
+const STATION_NAMES = { ...Object.fromEntries(EC_STATIONS.map((s) => [s.code, s.name])), jsca: "Jericho Sailing Centre (beach)", kiteloop: "Squamish terminal sensor (Kiteloop)", crpile: "Crescent Beach Ocean station (City of Surrey)", cpmw1: "Cherry Point, Washington (NOAA)", kbli: "Bellingham Airport, Washington", wez: "Saturna Island, East Point" };
 const OBS_MAX_AGE_MS = 10 * 60 * 1000;
 const OBS_HOURS = 12;
 // The EC page lists 24 hours; the 48 hour history (below) takes all of them.
@@ -310,6 +310,35 @@ function crescentText(json) {
     lines.push(`${name}, ${t}: ${wind}${waves}${x.sea_c != null ? `, water ${x.sea_c}°C` : ""}`);
   }
   return `${lines.join("\n")}\n(The Crescent Beach Ocean station is the live wind and waves for Boundary Bay and Crescent Beach, and a guide for White Rock East on S to SE winds. Data from the City of Surrey via halibutbank.ca.)`;
+}
+// Upstream stations (Guillermo, Dec 10 2026): on S to SE days the wind
+// reaches Cherry Point (WA), Bellingham Airport and Saturna (East Point)
+// as Boundary Bay and the Tsawwassen Ferry Terminal pick up. In 2023 to
+// 2025 hourly records, Cherry Point 25kt or more came with the Ferry
+// Terminal at 20kt or more in 58 of 60 events and Boundary Bay Airport at
+// 15kt or more in 45 of 60, usually already blowing or within 1 to 2 hours.
+// Saturna 25kt or more: Ferry Terminal 20kt or more in 76 of 89 events.
+// Map pins and the AI's live readings only, not dials. Same halibutbank.ca
+// feed (/wind/latest, about 8 KB) once per 10 minute obs refresh.
+const HALIBUT_WIND_LATEST = "https://halibutbank.ca/api/v1/wind/latest";
+const UPSTREAM = { CPMW1: "cpmw1", KBLI: "kbli", CWEZ: "wez" };
+function upstreamReading(w) {
+  if (!w || w.stale || w.status === "down") return null;
+  const at = Date.parse(w.observation_time);
+  const kt = w.wind_speed_kt ?? w.wind_speed;
+  if (!isFinite(at) || !isFinite(kt)) return null;
+  const gust = w.wind_gust_kt ?? w.wind_gust;
+  const deg = isFinite(w.wind_direction) ? Math.round(w.wind_direction) : null;
+  return { at, kt: r1(kt), gust: isFinite(gust) ? r1(gust) : null, dir: kt < 1 ? "calm" : (deg == null ? "" : DIR16[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16]), dir_deg: deg };
+}
+function upstreamText(latest) {
+  const parts = Object.values(UPSTREAM).map((code) => {
+    const x = latest[code];
+    if (!x) return `${STATION_NAMES[code]}: no recent reading`;
+    const t = new Date(x.at).toLocaleTimeString("en-US", { timeZone: BC_TZ, hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" AM", "am").replace(" PM", "pm");
+    return `${STATION_NAMES[code]}, ${t}: ${x.dir === "calm" ? "calm" : `${x.dir} ${Math.round(x.kt)}kt${x.gust ? ` gusting ${Math.round(x.gust)}` : ""}`}`;
+  });
+  return `Upstream stations for Boundary Bay, White Rock and the Ferry Terminal on S to SE winds (via halibutbank.ca): ${parts.join("; ")}. In 2023 to 2025 records, Cherry Point or Saturna at 25kt or more nearly always came with strong wind at the Ferry Terminal and in Boundary Bay, usually at the same time or within 1 to 2 hours; Guillermo is still testing it, so call it a sign, not a promise.`;
 }
 function terminalText(json) {
   const s = (json?.series || []).filter((x) => isFinite(x.avgKph));
@@ -628,18 +657,28 @@ async function getObsData(env) {
       } catch {}
     })(),
     (async () => {
+      try {
+        const r = await fetch(HALIBUT_WIND_LATEST, { headers: { "User-Agent": "wind-guru-chat/1.0 (ferreroforward.github.io/wind-guru)" } });
+        if (r.ok) { const j = await r.json(); for (const [id, code] of Object.entries(UPSTREAM)) { const x = upstreamReading(j[id]); if (x) latest[code] = x; } }
+      } catch {}
+    })(),
+    (async () => {
       try { const r = await fetch("https://kiteloop.vercel.app/api/spit-wind-nowcast", UA); if (r.ok) { const j = await r.json(); extra[1] = terminalText(j); latest.kiteloop = terminalLatest(j); series.kiteloop = terminalSeries(j); } } catch {}
     })(),
   ]);
   // The newer of the two EC sources wins for the latest reading.
   for (const code of Object.keys(SWOB_HOURLY)) { const v = checkMinute(swob[code], hourlySwob[code]); if (v) swob[code] = v; else delete swob[code]; }
   for (const [code, x] of Object.entries(swob)) if (x && (!latest[code] || x.at > latest[code].at)) latest[code] = x;
-  const text = [obsText(byCode), extra[0] || "Jericho Sailing Centre beach station: no reading available", extra[1] || "Squamish shipping terminal sensor: no reading available", extra[2] || "Crescent Beach Ocean station (Boundary Bay): no reading available"].join("\n");
+  const text = [obsText(byCode), extra[0] || "Jericho Sailing Centre beach station: no reading available", extra[1] || "Squamish shipping terminal sensor: no reading available", extra[2] || "Crescent Beach Ocean station (Boundary Bay): no reading available", upstreamText(latest)].join("\n");
   // Crescent Beach has no history feed here, so keep its last 3 hours of
   // readings in the obs cache itself for the trend arrow (no extra KV writes).
-  if (latest.crpile) {
-    const prev = (cached?.crpile_series || []).filter((x) => isFinite(x.at) && x.at > Date.now() - 3 * 3600000 && x.at < latest.crpile.at);
-    series.crpile = [...prev, { at: latest.crpile.at, kt: latest.crpile.kt }];
+  // Same for the upstream stations (own_series, keyed by code).
+  const ownSeries = {};
+  for (const code of ["crpile", ...Object.values(UPSTREAM)]) {
+    const old = code === "crpile" ? (cached?.crpile_series || cached?.own_series?.crpile || []) : (cached?.own_series?.[code] || []);
+    if (!latest[code]) { if (old.length) ownSeries[code] = old; continue; }
+    const prev = old.filter((x) => isFinite(x.at) && x.at > Date.now() - 3 * 3600000 && x.at < latest[code].at);
+    series[code] = ownSeries[code] = [...prev, { at: latest[code].at, kt: latest[code].kt }];
   }
   // The reading about an hour before the latest one, for the Now page's
   // trend arrows (Nov 12 2026): EC's hourly rows, Jericho's half hour file
@@ -647,7 +686,7 @@ async function getObsData(env) {
   const nowMs = Date.now();
   for (const [c, rowsC] of Object.entries(byCode)) series[c] = Object.values(ecDated(rowsC, nowMs)).filter((x) => isFinite(x.kt)).map((x) => ({ at: x.at, kt: x.kt }));
   const stations = Object.entries(latest).filter(([, v]) => v && isFinite(v.at)).map(([code, v]) => ({ code, name: STATION_NAMES[code], ...v, hour_ago: hourAgo(series[code], v.at) }));
-  const fetched = Object.keys(byCode).length + (extra[0] ? 1 : 0) + (extra[1] ? 1 : 0) + (latest.crpile ? 1 : 0) + Object.values(swob).filter(Boolean).length;
+  const fetched = Object.keys(byCode).length + (extra[0] ? 1 : 0) + (extra[1] ? 1 : 0) + (latest.crpile ? 1 : 0) + (latest.cpmw1 || latest.kbli || latest.wez ? 1 : 0) + Object.values(swob).filter(Boolean).length;
   if (!fetched) return cached?.text ? cached : { at: Date.now(), text: "Live station readings are not available right now.", stations: [] };
   // Hourly rows for the Squamish go signal (email alerts).
   const rows = Object.fromEntries(["was", "wgp", "yvr", "wsk"].map((c) => [c, (byCode[c] || []).slice(0, 6)]));
@@ -655,7 +694,7 @@ async function getObsData(env) {
   let hist = [];
   try { hist = await updatePressureHistory(env, pressure, swob.was, Date.now(), byCode); } catch { /* the page still has the run's hours */ }
   const ht = histText(hist);
-  const out = { at: Date.now(), text: ht ? `${text}\n\n${ht}` : text, stations, rows, pressure, pressure_history: pageHistory(hist), crpile_series: series.crpile || cached?.crpile_series || [] };
+  const out = { at: Date.now(), text: ht ? `${text}\n\n${ht}` : text, stations, rows, pressure, pressure_history: pageHistory(hist), crpile_series: ownSeries.crpile || [], own_series: ownSeries };
   await env.CHAT_KV.put("obs", JSON.stringify(out), { expirationTtl: 3600 });
   return out;
 }

@@ -414,7 +414,7 @@
     <span><span class="dot" style="background:#e3b23c"></span>Maybe (35–64%)</span>
     <span><span class="dot" style="background:#e0546b"></span>Unlikely (&lt;35%)</span>
     <span><span class="dot" style="background:#4a5776"></span>No data / calm</span>
-    <span>➤ Live wind now at the stations (knots, g = gust; arrow points where it blows)</span>
+    <span>➤ Live wind now at the stations (knots, g = gust; arrow points where it blows). Cherry Pt, Bellingham and Saturna are upstream on S to SE days.</span>
   </div>
 
   <h2 class="section" id="bestBetsHeading">Best bets for your range, today's window</h2>
@@ -571,7 +571,7 @@ const ASSET_VERSION = await fetch("data/version.json", { cache: "no-store" })
 const { SPOTS, inSector, WEBCAMS } = await import(`./assets/spots.js?v=${ASSET_VERSION}`);
 // Wind dials shared with the Now page (Guillermo, Nov 29 2026: same stations
 // and style on both pages).
-const { dialsHtml, injectDialCss, tideCardsHtml, windPins, WIND_PIN_CSS } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
+const { dialsHtml, injectDialCss, tideCardsHtml, windPins, WIND_PIN_CSS, MAP_STATIONS } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
 injectDialCss(`.obs-dials{background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:12px;padding:10px 8px;}
   @media (min-width:760px){.obs-dials{grid-template-columns:repeat(9,minmax(0,1fr));gap:8px 6px;}}` + (WIND_PIN_CSS || ""));
 const { BC_TZ, probabilityInRange, buildForecastUrl, reshapeOpenMeteo, classifyHour, localHourAndMonth, referenceStationSpeeds, dropModels, buildMosUrl, reshapeMos, applyMos, currentPacificHourString, swellForHours, daylightWindow, isDaylightHour, liveOutflowHours } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
@@ -657,7 +657,9 @@ const presetsEl = document.getElementById("presets");
 let map, markerLayer, windLayer, lastWindByCode = null;
 
 function initMap() {
-  map = L.map("map", { scrollWheelZoom: false });
+  // Mouse wheel zoom on (Guillermo, Dec 10 2026: the + and − buttons alone
+  // were not great).
+  map = L.map("map", { scrollWheelZoom: true });
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "&copy; OpenStreetMap contributors",
     maxZoom: 19,
@@ -666,7 +668,8 @@ function initMap() {
   windLayer = L.layerGroup().addTo(map);
   // Fit to every monitored spot rather than a fixed center/zoom, so the
   // whole set stays visible as spots are added, removed, or moved.
-  const bounds = L.latLngBounds(SPOTS.map(sp => [sp.lat, sp.lon]));
+  // Also the upstream wind stations south of the border (map pins).
+  const bounds = L.latLngBounds([...SPOTS.map(sp => [sp.lat, sp.lon]), ...(MAP_STATIONS || []).map(s => [s.lat, s.lon])]);
   map.fitBounds(bounds.pad(0.25));
 }
 

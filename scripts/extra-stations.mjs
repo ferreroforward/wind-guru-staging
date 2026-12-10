@@ -226,3 +226,41 @@ export const CRESCENT_HISTORY_META = {
   columns: ["utc", "avg_kt", "gust_kt", "dir_deg", "hs_m", "hmax_m", "tp_s", "sea_c"],
 };
 export const crescentRow = (r) => [new Date(r.atMs).toISOString(), r.avgKt ?? null, r.gustKt ?? null, r.dirDeg ?? null, r.hsM ?? null, r.hmaxM ?? null, r.tpS ?? null, r.seaC ?? null];
+
+
+// ---- Upstream wind stations for Boundary Bay (Dec 10 2026) ----
+// Cherry Point (NOAA CPMW1), Bellingham Airport (KBLI) and Saturna (EC
+// CWEZ), hourly, from halibutbank.ca's /wind/timeseries (48 hours). Kept to
+// test Guillermo's idea that 25kt or more there on S to SE days brings the
+// wind to Boundary Bay, White Rock and the Ferry Terminal (see the project
+// doc claude/upstream-stations-test-2026-12-10.md).
+export const HALIBUT_WIND_TIMESERIES_URL = "https://halibutbank.ca/api/v1/wind/timeseries";
+export const UPSTREAM_IDS = { CPMW1: "cherry_point", KBLI: "bellingham", CWEZ: "saturna" };
+export function parseUpstream(json) {
+  const byTime = new Map();
+  for (const [id, name] of Object.entries(UPSTREAM_IDS)) {
+    const ts = json?.[id]?.timeseries || {};
+    for (const [field, key] of [["wind_speed", "kt"], ["wind_gust", "g"], ["wind_direction", "d"]]) {
+      for (const p of ts[field] || []) {
+        const atMs = Date.parse(p.time);
+        if (!isFinite(atMs) || p.value == null || !isFinite(p.value)) continue;
+        const row = byTime.get(atMs) || byTime.set(atMs, { atMs }).get(atMs);
+        row[`${name}_${key}`] = key === "d" ? Math.round(p.value) : r1(p.value);
+      }
+    }
+  }
+  return [...byTime.values()].sort((a, b) => a.atMs - b.atMs);
+}
+export async function fetchUpstreamRows(fetchFn = fetch) {
+  const res = await fetchFn(HALIBUT_WIND_TIMESERIES_URL, { headers: UA });
+  if (!res.ok) throw new Error(`halibutbank ${res.status}`);
+  return parseUpstream(await res.json());
+}
+const UPSTREAM_COLS = Object.values(UPSTREAM_IDS).flatMap((n) => [`${n}_kt`, `${n}_g`, `${n}_d`]);
+export const UPSTREAM_HISTORY_META = {
+  source: "halibutbank.ca /wind/timeseries: Cherry Point WA (NOAA CPMW1), Bellingham Airport (KBLI), Saturna East Point (EC CWEZ)",
+  interval_min: 60,
+  note: "Time UTC. Wind in knots (kt mean, g gust), d = direction it blows from, degrees.",
+  columns: ["utc", ...UPSTREAM_COLS],
+};
+export const upstreamRow = (r) => [new Date(r.atMs).toISOString(), ...UPSTREAM_COLS.map((c) => r[c] ?? null)];
