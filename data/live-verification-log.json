@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-10T00:33:34.772Z",
+  "updated_at": "2026-12-10T00:54:10.418Z",
   "entries": [
     {
       "spot": "boundary-bay",
@@ -100,15 +100,15 @@
     {
       "spot": "erwin-park",
       "time": "2026-12-09T17:00",
-      "forecasted": 11.4,
+      "forecasted": 11.3,
       "actual": 22.9,
-      "ratio": 2.008771929824561,
+      "ratio": 2.0265486725663715,
       "source": "live-station",
       "station": "Point Atkinson",
       "regime": "outflow",
       "mismatch": true,
       "reasoning": "Forecast called outflow but under-shot it — the real pressure gradient may be stronger than the reference stations captured.",
-      "checked_at": "2026-12-10T00:33:34.772Z"
+      "checked_at": "2026-12-10T00:54:10.418Z"
     },
     {
       "spot": "erwin-park",
@@ -442,7 +442,7 @@
       "regime": "outflow",
       "mismatch": true,
       "reasoning": "Forecast called outflow but under-shot it — the real pressure gradient may be stronger than the reference stations captured. MSLP had already flagged this hour as uncertain.",
-      "checked_at": "2026-12-10T00:33:34.772Z"
+      "checked_at": "2026-12-10T00:54:10.418Z"
     },
     {
       "spot": "porteau-cove",
@@ -1092,7 +1092,7 @@
       "regime": "synoptic",
       "mismatch": false,
       "reasoning": null,
-      "checked_at": "2026-12-10T00:33:34.772Z"
+      "checked_at": "2026-12-10T00:54:10.418Z"
     },
     {
       "spot": "garry-point",
@@ -1604,15 +1604,15 @@
     {
       "spot": "tsawwassen-south",
       "time": "2026-12-09T17:00",
-      "forecasted": 18.7,
+      "forecasted": 18.1,
       "actual": 17.8,
-      "ratio": 0.9518716577540107,
+      "ratio": 0.9834254143646408,
       "source": "live-station",
       "station": "Tsawwassen Ferry Terminal",
       "regime": "synoptic",
       "mismatch": false,
       "reasoning": null,
-      "checked_at": "2026-12-10T00:33:34.772Z"
+      "checked_at": "2026-12-10T00:54:10.418Z"
     },
     {
       "spot": "tsawwassen-south",
@@ -2184,7 +2184,7 @@
       "regime": "mixed",
       "mismatch": true,
       "reasoning": "Forecast showed calm/mixed and live wind came in lighter still — models were on the right track, just a bit high. This hour already had a rider-feedback adjustment applied.",
-      "checked_at": "2026-12-10T00:33:34.772Z"
+      "checked_at": "2026-12-10T00:54:10.418Z"
     },
     {
       "spot": "jericho-spanish-banks",
