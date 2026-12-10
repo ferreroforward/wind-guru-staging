@@ -528,6 +528,7 @@
       <div><a href="https://squamish-wind.lovelyco.de/" target="_blank" rel="noopener">Squamish Wind</a> — another independent Squamish forecast worth comparing</div>
       <div><a href="https://www.westcoastwindsports.com/blogs/local-knowledge/forecasting-squamish-wind-with-jack-rieder" target="_blank" rel="noopener">West Coast Wind Sports</a> — Jack Rieder's Squamish forecasting field notes, the source for our thermal calibration</div>
       <div><a href="https://jsca.bc.ca/" target="_blank" rel="noopener">Jericho Sailing Centre Association</a></div>
+      <div><a href="https://halibutbank.ca/" target="_blank" rel="noopener">Halibut Bank</a> — Salish Sea waves and wind; our Crescent Beach dial is the City of Surrey's Crescent Beach Ocean station, read through its open data feed</div>
     </div>
   </div>
 
@@ -571,7 +572,7 @@ const { SPOTS, inSector, WEBCAMS } = await import(`./assets/spots.js?v=${ASSET_V
 // and style on both pages).
 const { dialsHtml, injectDialCss, tideCardsHtml } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
 injectDialCss(`.obs-dials{background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:12px;padding:10px 8px;}
-  @media (min-width:760px){.obs-dials{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 6px;}}`);
+  @media (min-width:760px){.obs-dials{grid-template-columns:repeat(9,minmax(0,1fr));gap:8px 6px;}}`);
 const { BC_TZ, probabilityInRange, buildForecastUrl, reshapeOpenMeteo, classifyHour, localHourAndMonth, referenceStationSpeeds, dropModels, buildMosUrl, reshapeMos, applyMos, currentPacificHourString, swellForHours, daylightWindow, isDaylightHour, liveOutflowHours } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
 
 let forecast = null; // loaded forecast.json shape
@@ -1196,6 +1197,22 @@ function sideVerdict(sp, h) {
 // "South side onshore 1pm to 3pm (SW). West: side shore on both sides 4pm
 // (W). South side offshore, 5pm to 8pm (NW); north side
 // onshore, tide 10ft+ from 6pm to 8pm."
+// Live wind and waves inside Boundary Bay (Dec 9 2026): the City of Surrey's
+// Crescent Beach Ocean station, read by the chat worker's /obs (code
+// "crpile"). Shown on today's tab on the Boundary Bay and Crescent Beach
+// cards, and on White Rock East when the wind is S to SE (it wraps in there).
+function crescentLine(sp) {
+  if (!sp || !["boundary-bay", "crescent-beach", "white-rock-east"].includes(sp.id)) return "";
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: BC_TZ });
+  if (dayBuckets()[selectedDayIndex] !== today) return "";
+  const x = liveObs?.byCode?.crpile;
+  if (!x || !isFinite(x.at) || Date.now() - x.at > 100 * 60000) return "";
+  if (sp.id === "white-rock-east" && !(x.dir_deg >= 120 && x.dir_deg <= 200)) return "";
+  const wind = x.dir === "calm" ? "calm" : `${x.dir} ${Math.round(x.kt)}${x.gust ? ` gusting ${Math.round(x.gust)}` : ""}kt`;
+  const waves = x.waves_ft != null ? `, waves ${x.waves_ft}ft${x.period_s ? ` at ${x.period_s}s` : ""}` : "";
+  return `<div class="tide-line">📡 Live in Boundary Bay (Crescent Beach station, ${clockLabel(x.at)}): <b>${wind}</b>${waves}</div>`;
+}
+
 function sideLineForDay(sp, hours) {
   if (!sp?.sides) return "";
   const windy = hours.filter(h => h.speed_kt != null && h.speed_kt >= 10 && h.direction_deg != null);
@@ -1617,6 +1634,7 @@ function renderSpotCards() {
       ${outflowLineForDay(hours)}
       ${porteauOddsLineForDay(hours)}
       ${sideLineForDay(sp, hours)}
+      ${crescentLine(sp)}
       ${liveBadge}
       <div class="hour-strip"></div>
     `;
@@ -1763,10 +1781,11 @@ async function refreshStations() {
     const r = await fetch(`${CHAT_URL}/obs`);
     if (!r.ok) return;
     const j = await r.json();
+    const firstLive = !liveObs;
     liveObs = { fetchedAt: Date.now(), byCode: Object.fromEntries((j.stations || []).map(x => [x.code, x])), pressure: j.pressure || null, pressureHistory: Array.isArray(j.pressure_history) ? j.pressure_history : [] };
     if (forecast) {
       if (applyLiveOutflowHold()) renderAll();
-      else { renderSurfaceObservations(); insertHowePanel(); }
+      else { renderSurfaceObservations(); insertHowePanel(); if (firstLive) renderSpotCards(); }
     }
   } catch { /* the snapshot's readings stay */ }
   finally { obsFetching = false; }

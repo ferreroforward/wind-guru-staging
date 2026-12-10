@@ -1,4 +1,5 @@
-// Two local stations added Oct 20 2026 at Guillermo's request.
+// Two local stations added Oct 20 2026 at Guillermo's request, and the
+// Crescent Beach Ocean station in Boundary Bay (Dec 9 2026, history only).
 //
 // 1. Jericho Sailing Centre's own Davis Vantage Pro2 on the beach
 //    (jsca.bc.ca/services/weather). Its WeatherLink export
@@ -188,3 +189,40 @@ export const TERMINAL_HISTORY_META = {
   columns: ["end_utc", "avg_kt", "gust_kt", "lull_kt", "dir_deg", "samples"],
 };
 export const terminalRow = (r) => [new Date(r.atMs).toISOString(), r.avgKt, r.gustKt, r.lullKt, r.dirDeg, r.samples];
+
+// ---- Crescent Beach Ocean station, Boundary Bay (Dec 9 2026) ----
+// City of Surrey pile station (CRPILE) off Crescent Beach: wind, gust,
+// direction and waves every 10 minutes, the first live reading inside
+// Boundary Bay. Read from halibutbank.ca's public API (no key; it asks for a
+// descriptive User-Agent and polite polling). /buoys/timeseries holds 48
+// hours at 20 minute steps, so each forecast run (about 3 a day) keeps
+// everything. Wind is already in knots, waves in metres, times UTC.
+export const HALIBUT_TIMESERIES_URL = "https://halibutbank.ca/api/v1/buoys/timeseries";
+export function parseCrescent(json, id = "CRPILE") {
+  const ts = json?.[id]?.timeseries || {};
+  const byTime = new Map();
+  const put = (key, field, digits = 1) => {
+    for (const p of ts[key]?.data || []) {
+      const atMs = Date.parse(p.time);
+      if (!isFinite(atMs) || p.value == null || !isFinite(p.value)) continue;
+      const row = byTime.get(atMs) || byTime.set(atMs, { atMs }).get(atMs);
+      row[field] = Math.round(p.value * 10 ** digits) / 10 ** digits;
+    }
+  };
+  put("wind_speed", "avgKt"); put("wind_gust", "gustKt"); put("wind_direction", "dirDeg");
+  put("wave_height_sig", "hsM", 2); put("wave_height_peak", "hmaxM", 2); put("wave_period_peak", "tpS"); put("sea_temp", "seaC");
+  return [...byTime.values()].filter((r) => r.avgKt != null || r.hsM != null).sort((a, b) => a.atMs - b.atMs);
+}
+export async function fetchCrescentRows(fetchFn = fetch) {
+  const res = await fetchFn(HALIBUT_TIMESERIES_URL, { headers: UA });
+  if (!res.ok) throw new Error(`halibutbank ${res.status}`);
+  return parseCrescent(await res.json());
+}
+export const CRESCENT_HISTORY_META = {
+  source: "Crescent Beach Ocean station (City of Surrey, Surrey FlowWorks) via halibutbank.ca, " + HALIBUT_TIMESERIES_URL,
+  location: { lat: 49.0122, lon: -122.9411, note: "Pile in Boundary Bay off Crescent Beach" },
+  interval_min: 20,
+  note: "Time UTC. Wind in knots (speed, gust, direction it blows from). Waves in metres: significant and peak height, peak period (s). Sea temperature °C.",
+  columns: ["utc", "avg_kt", "gust_kt", "dir_deg", "hs_m", "hmax_m", "tp_s", "sea_c"],
+};
+export const crescentRow = (r) => [new Date(r.atMs).toISOString(), r.avgKt ?? null, r.gustKt ?? null, r.dirDeg ?? null, r.hsM ?? null, r.hmaxM ?? null, r.tpS ?? null, r.seaC ?? null];

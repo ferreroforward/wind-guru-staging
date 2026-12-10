@@ -11,20 +11,24 @@
 // pages don't load rules.js twice under two version tags).
 const BC_TZ = "Etc/GMT+7";
 
-// Eight stations (Guillermo, Nov 12 2026), each with the spots it tells you about.
+// Eight stations (Guillermo, Nov 12 2026), plus Crescent Beach (Dec 9 2026,
+// City of Surrey station in Boundary Bay, via halibutbank.ca), in rows of
+// three by area: Howe Sound and the North Shore, English Bay and the open
+// Strait, then the Delta and Boundary Bay.
 export const DIAL_STATIONS = [
   { code: "was", name: "Pam Rocks", full: "Pam Rocks, Howe Sound (Porteau)" },
   { code: "kiteloop", name: "Squamish", full: "Squamish terminal sensor" },
+  { code: "wsb", name: "Pt Atkinson", full: "Point Atkinson (Erwin Park, North Shore)" },
   { code: "jsca", name: "Jericho", full: "Jericho Sailing Centre beach station" },
   { code: "46304", name: "English Bay", full: "English Bay buoy" },
-  { code: "wsb", name: "Pt Atkinson", full: "Point Atkinson (Erwin Park, North Shore)" },
-  { code: "vtf", name: "Tsawwassen", full: "Tsawwassen Ferry Terminal" },
-  { code: "wvf", name: "Sand Heads", full: "Sand Heads (Strait, Delta)" },
   { code: "46146", name: "Halibut Bank", full: "Halibut Bank buoy (open Strait)" },
+  { code: "wvf", name: "Sand Heads", full: "Sand Heads (Strait, Delta)" },
+  { code: "vtf", name: "Tsawwassen", full: "Tsawwassen Ferry Terminal" },
+  { code: "crpile", name: "Crescent Bch", full: "Crescent Beach Ocean station, Boundary Bay (City of Surrey, via halibutbank.ca)" },
 ];
 
 export const DIAL_CSS = `
-  .dials{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 2px}
+  .dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 2px}
   .dial{text-align:center;text-decoration:none;color:inherit}
   .dial svg{width:100%;max-width:100px;display:block;margin:0 auto}
   .dial .n{font-size:12.5px;font-weight:600;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

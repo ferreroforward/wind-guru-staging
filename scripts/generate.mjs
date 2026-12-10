@@ -12,7 +12,7 @@ import { buildGuruLive } from "./guru-live.mjs";
 import { buildAlertsForecast } from "./alerts-forecast.mjs";
 import { fetchWaves, attachWaves } from "./waves.mjs";
 import { buildHowePressure, fetchObservedPressure, mergeObserved } from "./howe-pressure.mjs";
-import { fetchJscaRows, fetchKiteloopRows, halfHourly, latestObservation, appendHistory, JSCA_HISTORY_META, jscaRow, TERMINAL_HISTORY_META, terminalRow } from "./extra-stations.mjs";
+import { fetchJscaRows, fetchKiteloopRows, halfHourly, latestObservation, appendHistory, JSCA_HISTORY_META, jscaRow, TERMINAL_HISTORY_META, terminalRow, fetchCrescentRows, CRESCENT_HISTORY_META, crescentRow } from "./extra-stations.mjs";
 import { SPOTS, PRESSURE_REFERENCE, degToLabel, DEG_LABELS, WEBCAMS } from "../assets/spots.js";
 import { BC_TZ, MODELS, buildForecastUrl, reshapeOpenMeteo, classifyHour, localHourAndMonth, rowsToPressureMap, rowsToSpeedMap, currentPacificHourString, explainMismatch, parseMarineWindText, marineAnchorForHour, parseEcIssued, dropModels, tideForHour, flagEpicHours, buildMosUrl, reshapeMos, applyMos, swellForHours, thermalInputs, applyThermalModel, outflowHold, applyOutflowHold, parseMarineExtended, addDaysToDateStr } from "../assets/rules.js";
 
@@ -43,6 +43,7 @@ const OVERRIDES_PATH = path.join(__dirname, "..", "data", "calibration-overrides
 const LIVE_LOG_PATH = path.join(__dirname, "..", "data", "live-verification-log.json");
 const JSCA_HISTORY_PATH = path.join(__dirname, "..", "data", "jsca-history.json");
 const TERMINAL_HISTORY_PATH = path.join(__dirname, "..", "data", "squamish-terminal-history.json");
+const CRESCENT_HISTORY_PATH = path.join(__dirname, "..", "data", "crescent-beach-history.json");
 const MOS_PATH = path.join(__dirname, "..", "data", "mos-coefficients.json");
 const MOS_RECENT_PATH = path.join(__dirname, "..", "data", "mos-recent.json");
 const THERMAL_PATH = path.join(__dirname, "..", "data", "squamish-thermal.json");
@@ -1409,6 +1410,17 @@ async function main() {
     }
   } catch (err) {
     console.log(`[history] failed: ${err.message}`);
+  }
+  // Crescent Beach Ocean station (Boundary Bay), Dec 9 2026: kept for a
+  // future learned correction for Boundary Bay and Crescent Beach.
+  try {
+    const cres = await fetchCrescentRows();
+    if (cres.length) {
+      const h = await appendHistory(CRESCENT_HISTORY_PATH, CRESCENT_HISTORY_META, cres, crescentRow);
+      console.log(`[history] Crescent Beach Ocean: ${h.total} readings kept (+${h.added})`);
+    }
+  } catch (err) {
+    console.log(`[history] Crescent Beach Ocean failed: ${err.message}`);
   }
   const surfaceObservations = {
     updated_at: startedAt.toISOString(),

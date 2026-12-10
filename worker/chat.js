@@ -115,7 +115,7 @@ const EC_STATIONS = [
   { code: "yvr", name: "Vancouver Airport" },
   { code: "46146", name: "Halibut Bank buoy" },
 ];
-const STATION_NAMES = { ...Object.fromEntries(EC_STATIONS.map((s) => [s.code, s.name])), jsca: "Jericho Sailing Centre (beach)", kiteloop: "Squamish terminal sensor (Kiteloop)" };
+const STATION_NAMES = { ...Object.fromEntries(EC_STATIONS.map((s) => [s.code, s.name])), jsca: "Jericho Sailing Centre (beach)", kiteloop: "Squamish terminal sensor (Kiteloop)", crpile: "Crescent Beach Ocean station (City of Surrey)" };
 const OBS_MAX_AGE_MS = 10 * 60 * 1000;
 const OBS_HOURS = 12;
 // The EC page lists 24 hours; the 48 hour history (below) takes all of them.
@@ -274,6 +274,43 @@ function jscaText(txt) {
   return rows.length ? `Jericho Sailing Centre beach station (half hour average, newest first): ${rows.slice(-12).reverse().join(", ")}` : null;
 }
 // Squamish shipping terminal sensor via Kiteloop: 5 minute samples in km/h.
+// City of Surrey stations in Boundary Bay (Dec 9 2026, a tip from a rider):
+// Crescent Beach Ocean (CRPILE, a pile off Crescent Beach, wind and waves
+// every 10 minutes) and Crescent Channel Ocean (CRCHAN, more sheltered, by
+// the Crescent Beach channel). Read through halibutbank.ca's public API
+// (no key, CORS open, polite polling asked; one small request per 10 minute
+// obs refresh). Its wind is already in knots, directions where it blows
+// from, times UTC. Readings it marks stale or down are skipped.
+const HALIBUT_LATEST = "https://halibutbank.ca/api/v1/buoys/latest";
+const CRESCENT = { CRPILE: "Crescent Beach Ocean station (City of Surrey pile in Boundary Bay, off Crescent Beach)", CRCHAN: "Crescent Channel Ocean station (City of Surrey, Crescent Beach channel, more sheltered)" };
+function crescentReading(b) {
+  if (!b || b.stale || b.status === "down") return null;
+  const at = Date.parse(b.observation_time);
+  const kt = b.wind_speed_kt ?? b.wind_speed;
+  if (!isFinite(at) || !isFinite(kt)) return null;
+  const gust = b.wind_gust_kt ?? b.wind_gust;
+  return {
+    at, kt: r1(kt), gust: isFinite(gust) ? r1(gust) : null,
+    dir: kt < 1 ? "calm" : (b.wind_direction_cardinal || (isFinite(b.wind_direction) ? DIR16[Math.round(((b.wind_direction % 360) + 360) % 360 / 22.5) % 16] : "")),
+    dir_deg: isFinite(b.wind_direction) ? Math.round(b.wind_direction) : null,
+    waves_ft: isFinite(b.wave_height_sig) ? r1(b.wave_height_sig * 3.28084) : null,
+    waves_peak_ft: isFinite(b.wave_height_peak) ? r1(b.wave_height_peak * 3.28084) : null,
+    period_s: isFinite(b.wave_period_peak) ? r1(b.wave_period_peak) : null,
+    sea_c: isFinite(b.sea_temp) ? r1(b.sea_temp) : null,
+  };
+}
+function crescentText(json) {
+  const lines = [];
+  for (const [id, name] of Object.entries(CRESCENT)) {
+    const x = crescentReading(json?.[id]);
+    if (!x) { lines.push(`${name}: no recent reading`); continue; }
+    const t = new Date(x.at).toLocaleTimeString("en-US", { timeZone: BC_TZ, hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" AM", "am").replace(" PM", "pm");
+    const wind = x.dir === "calm" ? "calm" : `${x.dir} ${Math.round(x.kt)}kt${x.gust ? ` gusting ${Math.round(x.gust)}` : ""}`;
+    const waves = x.waves_ft != null ? `, waves ${x.waves_ft}ft${x.period_s ? ` at ${x.period_s}s` : ""}${x.waves_peak_ft ? ` (biggest ${x.waves_peak_ft}ft)` : ""}` : "";
+    lines.push(`${name}, ${t}: ${wind}${waves}${x.sea_c != null ? `, water ${x.sea_c}°C` : ""}`);
+  }
+  return `${lines.join("\n")}\n(The Crescent Beach Ocean station is the live wind and waves for Boundary Bay and Crescent Beach, and a guide for White Rock East on S to SE winds. Data from the City of Surrey via halibutbank.ca.)`;
+}
 function terminalText(json) {
   const s = (json?.series || []).filter((x) => isFinite(x.avgKph));
   if (!s.length) return null;
@@ -585,20 +622,32 @@ async function getObsData(env) {
       try { const r = await fetch("https://jsca.bc.ca/main/downld02.txt", UA); if (r.ok) { const t = await r.text(); extra[0] = jscaText(t); latest.jsca = jscaLatest(t); series.jsca = jscaSeries(t); } } catch {}
     })(),
     (async () => {
+      try {
+        const r = await fetch(HALIBUT_LATEST, { headers: { "User-Agent": "wind-guru-chat/1.0 (ferreroforward.github.io/wind-guru)" } });
+        if (r.ok) { const j = await r.json(); extra[2] = crescentText(j); latest.crpile = crescentReading(j.CRPILE); }
+      } catch {}
+    })(),
+    (async () => {
       try { const r = await fetch("https://kiteloop.vercel.app/api/spit-wind-nowcast", UA); if (r.ok) { const j = await r.json(); extra[1] = terminalText(j); latest.kiteloop = terminalLatest(j); series.kiteloop = terminalSeries(j); } } catch {}
     })(),
   ]);
   // The newer of the two EC sources wins for the latest reading.
   for (const code of Object.keys(SWOB_HOURLY)) { const v = checkMinute(swob[code], hourlySwob[code]); if (v) swob[code] = v; else delete swob[code]; }
   for (const [code, x] of Object.entries(swob)) if (x && (!latest[code] || x.at > latest[code].at)) latest[code] = x;
-  const text = [obsText(byCode), extra[0] || "Jericho Sailing Centre beach station: no reading available", extra[1] || "Squamish shipping terminal sensor: no reading available"].join("\n");
+  const text = [obsText(byCode), extra[0] || "Jericho Sailing Centre beach station: no reading available", extra[1] || "Squamish shipping terminal sensor: no reading available", extra[2] || "Crescent Beach Ocean station (Boundary Bay): no reading available"].join("\n");
+  // Crescent Beach has no history feed here, so keep its last 3 hours of
+  // readings in the obs cache itself for the trend arrow (no extra KV writes).
+  if (latest.crpile) {
+    const prev = (cached?.crpile_series || []).filter((x) => isFinite(x.at) && x.at > Date.now() - 3 * 3600000 && x.at < latest.crpile.at);
+    series.crpile = [...prev, { at: latest.crpile.at, kt: latest.crpile.kt }];
+  }
   // The reading about an hour before the latest one, for the Now page's
   // trend arrows (Nov 12 2026): EC's hourly rows, Jericho's half hour file
   // and the terminal's 5 minute samples.
   const nowMs = Date.now();
   for (const [c, rowsC] of Object.entries(byCode)) series[c] = Object.values(ecDated(rowsC, nowMs)).filter((x) => isFinite(x.kt)).map((x) => ({ at: x.at, kt: x.kt }));
   const stations = Object.entries(latest).filter(([, v]) => v && isFinite(v.at)).map(([code, v]) => ({ code, name: STATION_NAMES[code], ...v, hour_ago: hourAgo(series[code], v.at) }));
-  const fetched = Object.keys(byCode).length + (extra[0] ? 1 : 0) + (extra[1] ? 1 : 0) + Object.values(swob).filter(Boolean).length;
+  const fetched = Object.keys(byCode).length + (extra[0] ? 1 : 0) + (extra[1] ? 1 : 0) + (latest.crpile ? 1 : 0) + Object.values(swob).filter(Boolean).length;
   if (!fetched) return cached?.text ? cached : { at: Date.now(), text: "Live station readings are not available right now.", stations: [] };
   // Hourly rows for the Squamish go signal (email alerts).
   const rows = Object.fromEntries(["was", "wgp", "yvr", "wsk"].map((c) => [c, (byCode[c] || []).slice(0, 6)]));
@@ -606,7 +655,7 @@ async function getObsData(env) {
   let hist = [];
   try { hist = await updatePressureHistory(env, pressure, swob.was, Date.now(), byCode); } catch { /* the page still has the run's hours */ }
   const ht = histText(hist);
-  const out = { at: Date.now(), text: ht ? `${text}\n\n${ht}` : text, stations, rows, pressure, pressure_history: pageHistory(hist) };
+  const out = { at: Date.now(), text: ht ? `${text}\n\n${ht}` : text, stations, rows, pressure, pressure_history: pageHistory(hist), crpile_series: series.crpile || cached?.crpile_series || [] };
   await env.CHAT_KV.put("obs", JSON.stringify(out), { expirationTtl: 3600 });
   return out;
 }

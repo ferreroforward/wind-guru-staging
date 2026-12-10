@@ -1,6 +1,6 @@
 # Wind Guru knowledge (reviewed and approved by Guillermo)
 
-This file is what Wind Guru AI knows beyond the live numbers. Guillermo edits it; nothing goes in without his approval. Last reviewed: approved by Guillermo on Oct 21 2026. Skill levels removed on Nov 29 2026 at his request (the disclaimer covers it; riders decide). Tsawwassen offshore danger and the Boundary Bay king tide logs added, and the removed trust labels and track record panel taken out, on Dec 2 2026 with his approval.
+This file is what Wind Guru AI knows beyond the live numbers. Guillermo edits it; nothing goes in without his approval. Last reviewed: approved by Guillermo on Oct 21 2026. Skill levels removed on Nov 29 2026 at his request (the disclaimer covers it; riders decide). Tsawwassen offshore danger and the Boundary Bay king tide logs added, and the removed trust labels and track record panel taken out, on Dec 2 2026 with his approval. Crescent Beach Ocean station added Dec 9 2026 with his approval.
 
 ## The area and the spots
 
@@ -30,11 +30,11 @@ Wind in knots, distances in km, temperatures in Celsius, tides and waves in feet
 
 **Tsawwassen Ferry Terminal Causeway.** Sides: SE (120 to 150) works on the south side but gusty; S to SW (151 to 260) south side onshore; W (261 to 284) side shore on both sides. N, NE and NW (about 285 to 70) are offshore on the south side; every other direction is side shore or onshore there. On NW to N (285 to 30) the north side is onshore, but it needs 10ft or more of tide (it dries below that) and has little room to launch a kite. The danger here is an offshore wind on the south side (N, NE or NW): a rider, especially on a kite, can be blown out and not get back to shore (Guillermo, Dec 2 2026). Say so whenever the wind has north in it. South side is not foilable below about 8ft of tide. Ferry Terminal station (EC vtf).
 
-**Boundary Bay (Centennial Beach).** Kite, wing foil, windsurf. Works NE to S (45 to 180 degrees). Foil sports need a tide of about 10ft or more; kiting and windsurfing work at any tide. Over about 14ft (king tides) the water reaches the logs along the shore, so getting in and out can be dangerous (Guillermo, Dec 2 2026): the foiling window is about 10 to 14ft. No live station.
+**Boundary Bay (Centennial Beach).** Kite, wing foil, windsurf. Works NE to S (45 to 180 degrees). Foil sports need a tide of about 10ft or more; kiting and windsurfing work at any tide. Over about 14ft (king tides) the water reaches the logs along the shore, so getting in and out can be dangerous (Guillermo, Dec 2 2026): the foiling window is about 10 to 14ft. Live wind and waves: the Crescent Beach Ocean station (City of Surrey, a pile in the bay off Crescent Beach, every 10 minutes), in the live readings.
 
-**White Rock East Beach.** Kite, wing foil, windsurf. Works E through south to WNW (90 to about 305 degrees): a WNW wraps around the peninsula and is sometimes very good (Guillermo, Oct 22 2026); a strong NW can also wrap in, a local judgment call. Kiting needs a tide under about 12ft (above that it is nearly impossible to launch); winging, parawinging and windsurfing work at any tide. The city weather station has been offline.
+**White Rock East Beach.** Kite, wing foil, windsurf. Works E through south to WNW (90 to about 305 degrees): a WNW wraps around the peninsula and is sometimes very good (Guillermo, Oct 22 2026); a strong NW can also wrap in, a local judgment call. Kiting needs a tide under about 12ft (above that it is nearly impossible to launch); winging, parawinging and windsurfing work at any tide. The city weather station has been offline; on S to SE winds the Crescent Beach Ocean station in Boundary Bay is a guide.
 
-**Crescent Beach.** Kite, wing foil, windsurf. Works SW to W (210 to 280) and on a N (345 to 10). Same kite tide limit as White Rock East (under about 12ft).
+**Crescent Beach.** Kite, wing foil, windsurf. Works SW to W (210 to 280) and on a N (345 to 10). Same kite tide limit as White Rock East (under about 12ft). Live wind and waves: the Crescent Beach Ocean station just offshore; the Crescent Channel station, by the channel, is more sheltered.
 
 ### General riding knowledge
 When the tide runs against the wind, waves get steeper and choppier. Wind blowing all night builds bigger waves by morning. When salmon are running in the Fraser River, they can hit foils near the river mouth.
