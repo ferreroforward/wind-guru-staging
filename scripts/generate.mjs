@@ -12,7 +12,7 @@ import { buildGuruLive } from "./guru-live.mjs";
 import { buildAlertsForecast } from "./alerts-forecast.mjs";
 import { fetchWaves, attachWaves } from "./waves.mjs";
 import { buildHowePressure, fetchObservedPressure, mergeObserved } from "./howe-pressure.mjs";
-import { fetchJscaRows, fetchKiteloopRows, halfHourly, latestObservation, appendHistory, JSCA_HISTORY_META, jscaRow, TERMINAL_HISTORY_META, terminalRow, fetchCrescentRows, CRESCENT_HISTORY_META, crescentRow, fetchUpstreamRows, UPSTREAM_HISTORY_META, upstreamRow } from "./extra-stations.mjs";
+import { fetchJscaRows, fetchKiteloopRows, halfHourly, latestObservation, appendHistory, JSCA_HISTORY_META, jscaRow, TERMINAL_HISTORY_META, terminalRow, fetchCrescentRows, CRESCENT_HISTORY_META, crescentRow, fetchUpstreamRows, UPSTREAM_HISTORY_META, upstreamRow, fixJscaHistoryClock } from "./extra-stations.mjs";
 import { SPOTS, PRESSURE_REFERENCE, degToLabel, DEG_LABELS, WEBCAMS } from "../assets/spots.js";
 import { BC_TZ, MODELS, buildForecastUrl, reshapeOpenMeteo, classifyHour, localHourAndMonth, rowsToPressureMap, rowsToSpeedMap, currentPacificHourString, explainMismatch, parseMarineWindText, marineAnchorForHour, parseEcIssued, dropModels, tideForHour, flagEpicHours, buildMosUrl, reshapeMos, applyMos, swellForHours, thermalInputs, applyThermalModel, outflowHold, applyOutflowHold, parseMarineExtended, addDaysToDateStr } from "../assets/rules.js";
 
@@ -1407,6 +1407,8 @@ async function main() {
   // score and learn from them later; see scripts/extra-stations.mjs.
   try {
     const jsca = await extraStationRows("jsca");
+    const moved = await fixJscaHistoryClock(JSCA_HISTORY_PATH);
+    if (moved) console.log(`[history] Jericho Sailing Centre: ${moved} stored readings moved back an hour (clock fix)`);
     if (jsca.length) {
       const h = await appendHistory(JSCA_HISTORY_PATH, JSCA_HISTORY_META, jsca, jscaRow);
       console.log(`[history] Jericho Sailing Centre: ${h.total} half hours kept (+${h.added})`);

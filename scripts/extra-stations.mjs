@@ -80,7 +80,12 @@ export function parseJsca(text) {
     const temp = parseFloat(c[2]), bar = parseFloat(c[15]);
     if (!isFinite(avg)) continue;
     rows.push({
-      atMs: pacificToUtcMs(2000 + yy, mo, d, h, Number(tm[2])),
+      // BC time, fixed UTC-7 (Dec 11 2026). The console followed the old
+      // rules (UTC-8 in winter) until about 2:30pm on Nov 6 2026, when its
+      // clock moved an hour ahead (a 90 minute gap in the history); since
+      // then reading it with America/Vancouver put every reading an hour
+      // late. See fixJscaHistoryClock for the stored rows.
+      atMs: Date.UTC(2000 + yy, mo - 1, d, h + 7, Number(tm[2])),
       avgKt: r1(avg),
       gustKt: isFinite(gust) ? r1(gust) : null,
       dir,
@@ -174,10 +179,31 @@ export async function appendHistory(filePath, meta, rows, toRow) {
   return { added: kept.length - (hist?.rows?.length || 0), total: kept.length };
 }
 
+// One time fix (Dec 11 2026) for the Jericho history: rows stored from
+// 2026-11-07T00:00Z on were read an hour late (see parseJsca); move them back
+// an hour and mark the file so it only happens once.
+export const JSCA_CLOCK_FIX_FROM = "2026-11-07T00:00:00.000Z";
+export async function fixJscaHistoryClock(filePath) {
+  let hist;
+  try { hist = JSON.parse(await readFile(filePath, "utf8")); } catch { return 0; }
+  if (!hist || hist.clock_fixed_2026_12_11 || !Array.isArray(hist.rows)) return 0;
+  let n = 0;
+  const rows = hist.rows.map((r) => {
+    if (r[0] < JSCA_CLOCK_FIX_FROM) return r;
+    n++;
+    return [new Date(Date.parse(r[0]) - 3600000).toISOString(), ...r.slice(1)];
+  });
+  const byTime = new Map(rows.map((r) => [r[0], r]));
+  hist.rows = [...byTime.values()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  hist.clock_fixed_2026_12_11 = true;
+  await writeFile(filePath, JSON.stringify(hist));
+  return n;
+}
+
 export const JSCA_HISTORY_META = {
   source: "Jericho Sailing Centre Davis Vantage Pro2, " + JSCA_URL,
   interval_min: 30,
-  note: "Time is the end of each half hour (UTC). Wind in knots: average and highest gust in the half hour.",
+  note: "Time is the end of each half hour (UTC). Wind in knots: average and highest gust in the half hour. Rows from Nov 6 to Dec 11 2026 were moved back an hour on Dec 11 2026 (station clock change).",
   columns: ["end_utc", "avg_kt", "gust_kt", "dir_deg", "temp_c", "hpa"],
 };
 export const jscaRow = (r) => [new Date(r.atMs).toISOString(), r.avgKt, r.gustKt, r.dirDeg, r.tempC, r.hpa];
