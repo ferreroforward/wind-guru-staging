@@ -1,5 +1,5 @@
 {
-  "version": "bcf9de9",
-  "message": "Update forecast snapshot [skip ci]",
-  "deployed_at": "2026-12-11T17:58:01Z"
+  "version": "1e857a8",
+  "message": "Email alerts: Crescent Beach, Cherry Point, Saturna and Bellingham can be picked; 'All riding stations' leaves out the three upstream ones; keep in step notes in dials.js, chat.js, index.html and CHAT.md",
+  "deployed_at": "2026-12-11T18:09:04Z"
 }
