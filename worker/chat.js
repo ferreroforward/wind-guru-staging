@@ -836,8 +836,19 @@ async function adminPage(request, env) {
 
 const ALERT_FROM = "Wind Guru alerts <alerts@alerts.ferreroforward.ca>";
 const ALERT_SENDER_INFO = "Wind Guru, a free wind forecast by Guillermo Ferrero, Coquitlam BC";
-const ALERT_STATIONS = ["all", "was", "jsca", "kiteloop", "46304", "46146", "wvf", "vtf", "wsb", "yvr", "wsk"];
-const HOURLY_STATIONS = new Set(["was", "wgp", "wvf", "yvr", "46304", "46146"]);
+// KEEP IN STEP (Guillermo, Dec 11 2026): whenever a station is added to or
+// removed from the dials or the map (assets/dials.js DIAL_STATIONS and
+// MAP_STATIONS), update this list and the STATIONS list in the alerts card
+// in index.html too, so riders can set alerts on every station the page shows.
+const ALERT_STATIONS = ["all", "was", "jsca", "kiteloop", "46304", "46146", "wvf", "vtf", "wsb", "yvr", "wsk", "crpile", "cpmw1", "wez", "kbli"];
+// Stations that report about once an hour: one reading is enough. The rest
+// (Jericho, the Squamish terminal, the Ferry Terminal, Point Atkinson,
+// Squamish Airport, Crescent Beach every 10 minutes) need two in a row.
+const HOURLY_STATIONS = new Set(["was", "wgp", "wvf", "yvr", "46304", "46146", "cpmw1", "wez", "kbli"]);
+// The upstream stations (Cherry Point, Saturna, Bellingham) are early signs,
+// not riding spots, so "All stations" leaves them out; riders can still pick
+// each one on its own.
+const UPSTREAM_ALERT = new Set(["cpmw1", "wez", "kbli"]);
 const FORECAST_PICKS = [8, 12, 18, 25];
 const ALERT_SIGNUPS_PER_DAY = 5;
 const MAX_RULES = 20;
@@ -866,7 +877,7 @@ function dirOk(dir, want) {
   }
   return true;
 }
-const STATION_CODES = ALERT_STATIONS.filter((c) => c !== "all");
+const STATION_CODES = ALERT_STATIONS.filter((c) => c !== "all" && !UPSTREAM_ALERT.has(c));
 
 function validRules(list) {
   if (!Array.isArray(list) || !list.length || list.length > MAX_RULES) return null;

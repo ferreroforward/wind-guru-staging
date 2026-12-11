@@ -16,6 +16,9 @@ const BC_TZ = "Etc/GMT+7";
 // Airport (Dec 11 2026, for the wind pattern over the Fraser delta). Two
 // rows of five (Guillermo's pick): Howe Sound, the North Shore and English
 // Bay first, then the Strait, the delta and Boundary Bay.
+// KEEP IN STEP (Guillermo, Dec 11 2026): adding or removing a station here
+// or in MAP_STATIONS also means updating the email alerts: ALERT_STATIONS in
+// worker/chat.js and the STATIONS list in the alerts card in index.html.
 export const DIAL_STATIONS = [
   { code: "was", pin: "l", lat: 49.488, lon: -123.3, name: "Pam Rocks", full: "Pam Rocks, Howe Sound (Porteau)" },
   { code: "kiteloop", pin: "r", lat: 49.689, lon: -123.158, name: "Squamish", full: "Squamish terminal sensor" },

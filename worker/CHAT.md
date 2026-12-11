@@ -48,6 +48,8 @@ When a rider says the forecast was wrong, the AI asks for spot, time and wind, t
 
 ## Email alerts (Oct 2026)
 
+Keep in step: whenever a station is added to or removed from the dials or the map (assets/dials.js), update ALERT_STATIONS in worker/chat.js and the STATIONS list in the alerts card in index.html too (Guillermo, Dec 11 2026). Crescent Beach, Cherry Point, Saturna and Bellingham were added on Dec 11 2026; "All riding stations" leaves out the three upstream ones.
+
 Riders sign up on the page with an email, an invite code and up to 11 station alerts plus the triggers and the heads up. The sign up card only shows when the page is opened with `#alerts` at the end of the link. A confirm email turns them on. A cron trigger checks every 10 minutes and sends at most one email per alert per day, only in daylight (the forecast heads up goes around 7pm). Every email has a link to stop all alerts.
 
 The alerts:

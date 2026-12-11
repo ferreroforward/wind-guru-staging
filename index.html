@@ -2322,10 +2322,16 @@ if (CHAT_URL) {
 {
   const card = document.getElementById("alerts");
   const STATIONS = [
-    ["all", "All stations"], ["was", "Pam Rocks"], ["jsca", "Jericho beach station"], ["kiteloop", "Squamish terminal sensor"],
+    ["all", "All riding stations"], ["was", "Pam Rocks"], ["jsca", "Jericho beach station"], ["kiteloop", "Squamish terminal sensor"],
     ["46304", "English Bay buoy"], ["46146", "Halibut Bank buoy"], ["wvf", "Sand Heads"],
     ["vtf", "Tsawwassen Ferry Terminal"], ["wsb", "Point Atkinson"], ["yvr", "Vancouver Airport"], ["wsk", "Squamish Airport"],
+    ["crpile", "Crescent Beach station (Boundary Bay)"],
+    ["cpmw1", "Cherry Point (upstream, early sign for the Delta)"], ["wez", "Saturna (upstream, early sign for Tsawwassen)"], ["kbli", "Bellingham Airport (upstream)"],
   ];
+  // KEEP IN STEP (Guillermo, Dec 11 2026): when a station is added to or
+  // removed from the dials or the map (assets/dials.js), update this list and
+  // ALERT_STATIONS in worker/chat.js too. "All stations" covers the riding
+  // stations only, not the three upstream ones.
   const SPEEDS = [10, 12, 15, 18, 20, 22, 25, 30];
   const list = document.getElementById("alertsStations");
   const addRow = (code = "was", min = 20) => {
