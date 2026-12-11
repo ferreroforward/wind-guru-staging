@@ -1,5 +1,5 @@
 {
-  "version": "1e857a8",
-  "message": "Email alerts: Crescent Beach, Cherry Point, Saturna and Bellingham can be picked; 'All riding stations' leaves out the three upstream ones; keep in step notes in dials.js, chat.js, index.html and CHAT.md",
-  "deployed_at": "2026-12-11T18:09:04Z"
+  "version": "e89ff93",
+  "message": "Tap a dial or a map pin for today's graph of that station (wind, gust, direction arrows, 12kt line): halibutbank.ca hourly history in the browser, the Squamish terminal through the chat worker's new GET /day, plus the newest live reading",
+  "deployed_at": "2026-12-11T22:02:34Z"
 }
