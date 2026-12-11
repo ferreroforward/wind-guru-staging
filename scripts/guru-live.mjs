@@ -8,8 +8,23 @@
 // take and the track record. The worker adds live station readings on top.
 
 import { BC_TZ, probabilityInRange, daylightWindow, isDaylightHour } from "../assets/rules.js";
+import { inSector } from "../assets/spots.js";
 
-const LEGEND = "Each hour: time, direction and speed (knots, g = gust), odds of 12kt or more, regime, waves, tide height in ft with r rising or f falling. OUTFLOW NOT RIDDEN = Squamish outflow, never recommend. OFF DIR = direction does not work at that spot.";
+const LEGEND = "Each hour: time, direction and speed (knots, g = gust), odds of 12kt or more, regime, waves, tide height in ft with r rising or f falling. OUTFLOW NOT RIDDEN = Squamish outflow, never recommend. OFF DIR = direction does not work at that spot. SIDE = which side of the Tsawwassen causeway works that hour (the same verdict the page shows).";
+
+// Which side of the Tsawwassen causeway works (Dec 11 2026, from the AI
+// feedback review: the chat called a WNW wind north side only and gave no
+// offshore warning). Same logic as sideVerdict in index.html, by degrees, so
+// WNW and NNW fall in the N to NW offshore sector like the page.
+function sideNote(sc, h) {
+  const sd = sc?.sides;
+  if (!sd || h.direction_deg == null) return null;
+  const sec = sd.sectors.find((x) => inSector(h.direction_deg, x.dir));
+  if (!sec) return sd.otherText;
+  if (!sec.northOnshore) return sec.text;
+  const min = sd.northMinTideFt, ft = h.tide?.level_ft;
+  return sec.text + (ft == null ? `; north side onshore, needs ${min}ft+ of tide` : ft >= min ? `; north side onshore (tide ${ft}ft)` : `; north side onshore but dry (tide ${ft}ft, needs ${min}ft+)`);
+}
 
 function pacificDate(d, addDays = 0) {
   const t = new Date(d.getTime() + addDays * 86400000);
@@ -30,7 +45,7 @@ function clock(hhmm) {
 }
 const r0 = (x) => (x == null ? "?" : Math.round(x));
 
-function hourLine(h) {
+function hourLine(h, sc) {
   const p = probabilityInRange(h, 12).probability;
   const parts = [`${hourText(h)} ${h.direction_label ?? ""} ${r0(h.speed_kt)}${h.gust_kt != null ? "g" + r0(h.gust_kt) : ""} ${p}%`];
   if (h.regime) parts.push(h.regime);
@@ -38,6 +53,8 @@ function hourLine(h) {
   if (h.mos?.flow && h.mos?.station_kt != null) parts.push(`${h.mos.station} ${r0(h.mos.station_kt)} ${h.mos.flow}${h.mos.works ? " works" : ""}`);
   if (h.swell?.label && h.swell.label !== "flat") parts.push(`${h.swell.label} ${h.swell.hs_ft}ft`);
   if (h.tide?.level_ft != null) parts.push(`tide ${h.tide.level_ft}${h.tide.trend === "rising" ? "r" : h.tide.trend === "falling" ? "f" : ""}`);
+  const side = sc ? sideNote(sc, h) : null;
+  if (side) parts.push(`SIDE ${side}`);
   if (h.outflow_not_ridden) parts.push("OUTFLOW NOT RIDDEN");
   else if (h.favorable_direction === false) parts.push("OFF DIR");
   return parts.join(", ");
@@ -94,7 +111,7 @@ export function buildGuruLive(forecast, spotConfigs, now = new Date()) {
     for (const h of (spot.hours || []).filter((h) => wanted(h, spot))) {
       const d = h.time.slice(0, 10);
       if (d !== cur) { cur = d; out.push(`${dayLabel(d)}:`); }
-      out.push(hourLine(h));
+      out.push(hourLine(h, sc));
     }
   }
   return { generated_at: forecast.generated_at, days, text: out.join("\n") };

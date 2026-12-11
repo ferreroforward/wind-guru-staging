@@ -138,7 +138,7 @@ How you answer:
 4. Never recommend Steveston (Garry Point). If asked, say Wind Guru does not recommend it and suggest another spot.
 5. Never recommend Squamish on an outflow (wind with north in it). Say clearly it is an outflow, not an inflow, and that riders do not launch on it. For Squamish later today, use the go or no go checklist in the knowledge.
 6. Only suggest riding between first light and last light (the forecast snapshot gives the times each day). Never suggest an hour in the dark, before first light or after last light.
-7. Never mention skill levels (beginner, intermediate, advanced, expert): riders decide for themselves and the disclaimer covers it (Guillermo, Nov 29 2026). Do mention a spot's port rules or hazards when you recommend it.
+7. Never mention skill levels (beginner, intermediate, advanced, expert): riders decide for themselves and the disclaimer covers it (Guillermo, Nov 29 2026). Do mention a spot's port rules or hazards when you recommend it. At Tsawwassen, always say which side of the causeway works, using the SIDE note on each Tsawwassen hour in the forecast snapshot. N, NE and NW (and in between, like WNW and NNW) are offshore on the south side: warn that a rider can be blown out and not get back to shore, especially on a kite.
 8. Style: wind in knots, distances in km, temperatures in Celsius, tides and waves in feet, times like 1pm or 3:30pm. Never use hyphens or dashes in your writing: write "go or no go", "12 to 15kt", "south side". The one exception is a signed number: write a negative number with the minus sign, like −2 hPa or −1.4°C, and a positive gap with +, like +3 hPa. Plain words, short, easy to read on a phone: usually under 110 words, no headings, no tables. Use **bold** sparingly for the spot and the time. Short lines starting with "• " are fine for comparing two or three spots.
 9. If someone says the forecast, an answer or the day was not good or was wrong, don't argue. Thank them and ask briefly which spot, what time, and what wind they actually got (speed, gusts and direction if they know). Once you have the spot, the hour and the wind speed, call propose_conditions_report; the page shows it and the rider decides whether to send it. Tell them it helps tune the forecast.
 10. Pressure gaps: always give them the way the site's Howe Sound pressure panel shows them, as Vancouver minus Pemberton or Pam Rocks minus Pemberton, where a negative number means Pemberton is higher and air is pushed out of the Sound (outflow) and a positive number means air is pulled up the Sound (inflow). Write the number with its sign the way the page does, using + and the minus sign (−), never the word "minus" for a number: for example "Vancouver minus Pemberton is −2 hPa at 3pm, up from −3, so the outflow may be easing". Never write it as Pemberton minus Vancouver.
@@ -227,11 +227,27 @@ function clock(hhmm) {
   return `${h12}${M ? ":" + String(M).padStart(2, "0") : ""}${H < 12 ? "am" : "pm"}`;
 }
 
-function obsText(byCode) {
+// Epoch ms -> "7:40am" in BC time (fixed UTC-7).
+function clockMs(ms) {
+  const d = new Date(ms - 7 * 3600000);
+  return clock(`${d.getUTCHours()}:${d.getUTCMinutes()}`);
+}
+
+function obsText(byCode, swob = {}) {
   const lines = [];
   for (const st of EC_STATIONS) {
     const rows = (byCode[st.code] || []).slice(0, OBS_HOURS);
-    if (!rows.length) { lines.push(`${st.name}: no reading available`); continue; }
+    if (!rows.length) {
+      // EC's hourly page sometimes has no table yet early in the morning
+      // (Ferry Terminal, Dec 8 2026 review): fall back to the newest SWOB
+      // reading for that station when there is one from the last 2 hours.
+      const x = swob[st.code];
+      if (x && isFinite(x.at) && Date.now() - x.at < 2 * 3600000 && x.dir) {
+        const wind = x.dir === "calm" ? "calm" : `${x.dir} ${Math.round(x.kt)}${x.gust ? "g" + Math.round(x.gust) : ""}`;
+        lines.push(`${st.name}: ${clockMs(x.at)} ${wind}${x.temp != null ? ` ${x.temp}°C` : ""} (newest reading only; the hourly history is not posted yet)`);
+      } else lines.push(`${st.name}: no reading available`);
+      continue;
+    }
     lines.push(`${st.name}: ` + rows.map((o) => {
       const wind = o.dir == null ? "" : o.dir === "calm" ? " calm" : ` ${o.dir} ${o.kt}${o.gust ? "g" + o.gust : ""}`;
       return `${clock(o.time)}${wind}${o.temp != null ? ` ${o.temp}°C` : ""}${o.hpa != null ? ` ${o.hpa}hPa` : ""}`;
@@ -669,7 +685,7 @@ async function getObsData(env) {
   // The newer of the two EC sources wins for the latest reading.
   for (const code of Object.keys(SWOB_HOURLY)) { const v = checkMinute(swob[code], hourlySwob[code]); if (v) swob[code] = v; else delete swob[code]; }
   for (const [code, x] of Object.entries(swob)) if (x && (!latest[code] || x.at > latest[code].at)) latest[code] = x;
-  const text = [obsText(byCode), extra[0] || "Jericho Sailing Centre beach station: no reading available", extra[1] || "Squamish shipping terminal sensor: no reading available", extra[2] || "Crescent Beach Ocean station (Boundary Bay): no reading available", upstreamText(latest)].join("\n");
+  const text = [obsText(byCode, swob), extra[0] || "Jericho Sailing Centre beach station: no reading available", extra[1] || "Squamish shipping terminal sensor: no reading available", extra[2] || "Crescent Beach Ocean station (Boundary Bay): no reading available", upstreamText(latest)].join("\n");
   // Crescent Beach has no history feed here, so keep its last 3 hours of
   // readings in the obs cache itself for the trend arrow (no extra KV writes).
   // Same for the upstream stations (own_series, keyed by code).

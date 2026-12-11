@@ -2157,7 +2157,7 @@ function chatFeedback(body) {
 function chatRateRow(id) {
   const row = document.createElement("div");
   row.className = "chat-rate";
-  row.innerHTML = `<span>Helpful?</span><button type="button" data-r="up" aria-label="Helpful">👍</button><button type="button" data-r="down" aria-label="Not helpful">👎</button>`;
+  row.innerHTML = `<span>Was this right? Your rating helps tune Wind Guru AI.</span><button type="button" data-r="up" aria-label="Helpful">👍</button><button type="button" data-r="down" aria-label="Not helpful">👎</button>`;
   row.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-r]");
     if (!b) return;
