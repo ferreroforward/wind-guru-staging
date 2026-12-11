@@ -116,7 +116,7 @@ const LOADED_VERSION = await fetch("data/version.json", { cache: "no-store" })
   .then(r => (r.ok ? r.json() : null)).then(v => v?.version).catch(() => null);
 const ASSET_VERSION = LOADED_VERSION ?? String(Math.floor(Date.now() / 600000));
 const { SPOTS, WEBCAMS, inSector } = await import(`./assets/spots.js?v=${ASSET_VERSION}`);
-const { dialsHtml, injectDialCss, arc, tideCardsHtml } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
+const { dialsHtml, injectDialCss, arc, tideCardsHtml, openStationChart } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
 injectDialCss();
 const { BC_TZ, probabilityInRange, isDaylightHour, daylightWindow, liveOutflowHours, currentPacificHourString } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
 
@@ -144,6 +144,13 @@ let forecast = null, obs = null, reports = null;
 function renderDials() {
   $("dials").innerHTML = dialsHtml(Object.fromEntries((obs?.stations || []).map(s => [s.code, s])));
 }
+// Tap a dial: today's graph for that station (Dec 11 2026).
+function showStationChart(code) {
+  if (typeof openStationChart !== "function") return;
+  openStationChart(code, { chatUrl: CHAT_URL, live: (obs?.stations || []).find(s => s.code === code) || null });
+}
+$("dials").addEventListener("click", (e) => { const d = e.target.closest(".dial[data-code]"); if (d) showStationChart(d.dataset.code); });
+$("dials").addEventListener("keydown", (e) => { const d = e.target.closest(".dial[data-code]"); if (d && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); showStationChart(d.dataset.code); } });
 
 // ---------- Tides ----------
 // Shared with the full page (assets/dials.js): N Shore and Howe Sound from

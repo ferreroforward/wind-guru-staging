@@ -733,6 +733,33 @@ async function obsRoute(env) {
   });
 }
 
+// Today's readings for the page's station graph (Dec 11 2026). The other
+// stations come from halibutbank.ca straight to the browser; the Kiteloop
+// terminal feed has no CORS, so it passes through here, cached 5 minutes.
+async function dayRoute(request, env) {
+  const code = new URL(request.url).searchParams.get("code");
+  if (code !== "kiteloop") return json({ error: "unknown station" }, 404, env);
+  const cache = caches.default;
+  const key = new Request("https://wind-guru-chat.cache/day/kiteloop");
+  let hit = await cache.match(key);
+  if (!hit) {
+    let points = [];
+    try {
+      const r = await fetch("https://kiteloop.vercel.app/api/spit-wind-nowcast", { headers: { "User-Agent": "wind-guru-chat/1.0" } });
+      if (r.ok) {
+        const j = await r.json();
+        const kt = (k) => (Number.isFinite(k) ? Math.round(k * 0.539957 * 10) / 10 : null);
+        points = (j?.series || []).filter((x) => Number.isFinite(x.avgKph)).map((x) => ({ at: Number(x.t) || Date.parse(x.time), kt: kt(x.avgKph), gust: kt(x.gustKph), deg: Number.isFinite(x.windDirDeg) ? x.windDirDeg : null }))
+          // Thin the 5 minute samples to one every 15 minutes.
+          .filter((p, i, a) => isFinite(p.at) && (i === a.length - 1 || Math.floor(p.at / 900000) !== Math.floor(a[i + 1].at / 900000)));
+      }
+    } catch {}
+    hit = new Response(JSON.stringify({ points }), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } });
+    await cache.put(key, hit.clone());
+  }
+  return new Response(hit.body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300", ...corsHeaders(env) } });
+}
+
 async function getText(url) {
   const r = await fetch(url, { headers: { "User-Agent": "wind-guru-chat/1.0" } });
   if (!r.ok) throw new Error(`${url} ${r.status}`);
@@ -1227,6 +1254,7 @@ export default {
     const path = new URL(request.url).pathname.replace(/\/+$/, "");
     if (path === "/admin" && request.method === "GET") return adminPage(request, env);
     if (path === "/obs" && request.method === "GET") return obsRoute(env);
+    if (path === "/day" && request.method === "GET") return dayRoute(request, env);
     if (path === "/alerts/confirm" && request.method === "GET") return alertsLink(request, env, path);
     if (path === "/alerts/manage") {
       // A one click unsubscribe from the mail app (List-Unsubscribe-Post) or

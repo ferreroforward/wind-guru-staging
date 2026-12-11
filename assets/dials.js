@@ -35,7 +35,18 @@ export const DIAL_STATIONS = [
 
 export const DIAL_CSS = `
   .dials{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 2px}
-  .dial{text-align:center;text-decoration:none;color:inherit}
+  .dial{text-align:center;text-decoration:none;color:inherit;cursor:pointer;border-radius:10px}
+  .dial:hover{background:rgba(127,140,170,.08)}
+  .dial:focus-visible{outline:2px solid #2f7fe0}
+  .sc-back{position:fixed;inset:0;background:rgba(10,16,30,.45);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px}
+  .sc-box{background:var(--panel,#fff);color:var(--text,#1b2438);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.3);width:100%;max-width:520px;padding:14px 14px 10px;position:relative}
+  .sc-box h3{margin:0 30px 2px 0;font-size:16px}
+  .sc-box .sc-sub{font-size:12.5px;color:var(--muted,#5c6685);margin-bottom:6px}
+  .sc-box .sc-x{position:absolute;top:8px;right:8px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--muted,#5c6685);padding:4px 8px}
+  .sc-box svg{width:100%;height:auto;display:block}
+  .sc-box .sc-key{font-size:12px;color:var(--muted,#5c6685);display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+  .sc-box .sc-key i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+  .sc-box .sc-src{font-size:11px;color:var(--muted,#5c6685);margin-top:6px}
   .dial svg{width:100%;max-width:100px;display:block;margin:0 auto}
   .dial .n{font-size:11px;font-weight:600;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.4px}
   @media (max-width:380px){.dial .n{font-size:9.5px;letter-spacing:-.5px}}
@@ -115,7 +126,7 @@ export function dialsHtml(byCode, nowMs = Date.now()) {
     const st = byCode?.[def.code];
     const stale = !st || !isFinite(st.at) || nowMs - st.at > 100 * 60000;
     const when = st && isFinite(st.at) ? clockOf(st.at) : "";
-    return `<div class="dial${stale ? " stale" : ""}" title="${esc(def.full)}${when ? ", " + when : ""}">${dialSvg(stale && st && nowMs - st.at > 6 * 3600000 ? null : st)}`
+    return `<div class="dial${stale ? " stale" : ""}" data-code="${esc(def.code)}" role="button" tabindex="0" title="${esc(def.full)}${when ? ", " + when : ""}. Tap for today's graph">${dialSvg(stale && st && nowMs - st.at > 6 * 3600000 ? null : st)}`
       + `<div class="n">${esc(def.name)}</div>${stale && when ? `<div class="a">old: ${when}</div>` : ""}</div>`;
   }).join("");
 }
@@ -219,3 +230,122 @@ export const WIND_PIN_CSS = `
   .wpin.old{opacity:.55}
   .wind-pin{background:none;border:none}
 `;
+
+// ---------- Today's graph for one station (Guillermo, Dec 11 2026) ----------
+// Tap a dial or a map pin: a small graph of today's wind and gust, with the
+// direction along the top, so the trend of the day is easy to see.
+// Readings come straight from halibutbank.ca's open history feeds (hourly,
+// the last 48 hours; CORS is open by design), except the Squamish terminal
+// sensor, which the chat worker passes through (GET /day?code=kiteloop).
+// The station's newest live reading is added at the end so the line reaches
+// now.
+const HB = {
+  was: ["w", "CWAS"], wsb: ["w", "CWSB"], jsca: ["w", "JERICHO"], yvr: ["w", "CYVR"], wvf: ["w", "CWVF"],
+  vtf: ["w", "CVTF"], wel: ["w", "CWEL"], cpmw1: ["w", "CPMW1"], kbli: ["w", "KBLI"], wez: ["w", "CWEZ"],
+  "46304": ["b", "4600304"], "46146": ["b", "4600146"], "46303": ["b", "4600303"], crpile: ["b", "CRPILE"],
+};
+const HB_URL = { w: "https://halibutbank.ca/api/v1/wind/timeseries", b: "https://halibutbank.ca/api/v1/buoys/timeseries" };
+const feedCache = {};
+async function feed(kind) {
+  const c = feedCache[kind];
+  if (c && Date.now() - c.at < 10 * 60000) return c.json;
+  const r = await fetch(HB_URL[kind]);
+  if (!r.ok) throw new Error(String(r.status));
+  const json = await r.json();
+  feedCache[kind] = { at: Date.now(), json };
+  return json;
+}
+const arr = (x) => (Array.isArray(x) ? x : Array.isArray(x?.data) ? x.data : []);
+function hbPoints(json, id) {
+  const ts = json?.[id]?.timeseries;
+  if (!ts) return [];
+  const gust = new Map(arr(ts.wind_gust).map((p) => [p.time, p.value]));
+  const dir = new Map(arr(ts.wind_direction).map((p) => [p.time, p.value]));
+  return arr(ts.wind_speed).map((p) => ({ at: Date.parse(p.time), kt: p.value, gust: gust.get(p.time) ?? null, deg: dir.get(p.time) ?? null }))
+    .filter((p) => isFinite(p.at) && isFinite(p.kt));
+}
+const degOf = (st) => (isFinite(st?.dir_deg) ? st.dir_deg : DIRS16.indexOf(st?.dir) >= 0 ? DIRS16.indexOf(st.dir) * 22.5 : null);
+export async function stationDay(code, { chatUrl = "", live = null, nowMs = Date.now() } = {}) {
+  let pts = [];
+  if (code === "kiteloop") {
+    const r = await fetch(`${chatUrl}/day?code=kiteloop`);
+    if (r.ok) pts = (await r.json()).points || [];
+  } else if (HB[code]) {
+    pts = hbPoints(await feed(HB[code][0]), HB[code][1]);
+  }
+  // Today in BC time (fixed UTC-7); before 9am, the last 12 hours instead.
+  const midnight = Date.parse(`${bcDate(nowMs)}T00:00:00-07:00`);
+  const from = nowMs - midnight < 9 * 3600000 ? nowMs - 12 * 3600000 : midnight;
+  pts = pts.filter((p) => p.at >= from && p.at <= nowMs + 5 * 60000).sort((a, b) => a.at - b.at);
+  if (live && isFinite(live.at) && live.at >= from && (!pts.length || live.at > pts[pts.length - 1].at + 5 * 60000)) {
+    pts.push({ at: live.at, kt: live.kt, gust: live.gust ?? null, deg: degOf(live) });
+  }
+  return { from, pts };
+}
+export function dayChartSvg({ from, pts }, nowMs = Date.now()) {
+  const W = 340, H = 170, L = 26, R = 8, T = 24, B = 22;
+  const to = Math.max(nowMs, pts.length ? pts[pts.length - 1].at : nowMs);
+  const top = Math.max(20, Math.ceil(Math.max(...pts.map((p) => Math.max(p.kt, p.gust ?? 0)), 0) / 5) * 5 + 5);
+  const x = (t) => L + (W - L - R) * (t - from) / Math.max(1, to - from);
+  const y = (v) => T + (H - T - B) * (1 - v / top);
+  let g = "";
+  for (let v = 0; v <= top; v += top > 30 ? 10 : 5) g += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="currentColor" stroke-opacity="${v === 0 ? .35 : .1}"/><text x="${L - 4}" y="${(y(v) + 3.5).toFixed(1)}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".6">${v}</text>`;
+  // 12kt line: where most spots start to work.
+  if (top >= 12) g += `<line x1="${L}" x2="${W - R}" y1="${y(12).toFixed(1)}" y2="${y(12).toFixed(1)}" stroke="#189863" stroke-dasharray="3 3" stroke-opacity=".7"/>`;
+  // Hour labels every 2 or 3 hours.
+  const step = (to - from) > 12 * 3600000 ? 3 : 2;
+  const firstHour = Math.ceil(from / 3600000) * 3600000;
+  for (let t = firstHour; t <= to; t += 3600000) {
+    const hBC = new Date(t - 7 * 3600000).getUTCHours();
+    if (hBC % step) continue;
+    g += `<text x="${x(t).toFixed(1)}" y="${H - 6}" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity=".6">${((hBC + 11) % 12) + 1}${hBC < 12 ? "am" : "pm"}</text>`;
+  }
+  const line = (key, color, wdt, dash = "") => {
+    const list = pts.filter((p) => p[key] != null && isFinite(p[key]));
+    if (list.length < 2) return list.length === 1 ? `<circle cx="${x(list[0].at).toFixed(1)}" cy="${y(list[0][key]).toFixed(1)}" r="3" fill="${color}"/>` : "";
+    return `<polyline fill="none" stroke="${color}" stroke-width="${wdt}" stroke-linejoin="round" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ""} points="${list.map((p) => `${x(p.at).toFixed(1)},${y(p[key]).toFixed(1)}`).join(" ")}"/>`;
+  };
+  g += line("gust", "#e3a33a", 1.8, "4 3") + line("kt", "#189863", 2.6);
+  // Direction arrows along the top (pointing where the wind blows), about one every 2 hours.
+  let lastX = -99;
+  for (const p of pts) {
+    if (p.deg == null || !isFinite(p.deg)) continue;
+    const px = x(p.at);
+    if (px - lastX < 26 && p !== pts[pts.length - 1]) continue;
+    lastX = px;
+    g += `<g transform="translate(${px.toFixed(1)},10) rotate(${(p.deg + 180) % 360})"><path d="M0,-6 L3.5,4 L0,1.8 L-3.5,4 Z" fill="currentColor" fill-opacity=".75"/></g>`;
+  }
+  const last = pts[pts.length - 1];
+  if (last) g += `<circle cx="${x(last.at).toFixed(1)}" cy="${y(last.kt).toFixed(1)}" r="3.2" fill="#189863"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wind and gust today">${g}</svg>`;
+}
+let scOpen = null;
+export function closeStationChart() { if (scOpen) { scOpen.remove(); scOpen = null; } }
+// def: a DIAL_STATIONS or MAP_STATIONS entry, or { code } (looked up here).
+export async function openStationChart(code, { chatUrl = "", live = null } = {}) {
+  const def = [...DIAL_STATIONS, ...MAP_STATIONS].find((d) => d.code === code);
+  if (!def) return;
+  closeStationChart();
+  const back = document.createElement("div");
+  back.className = "sc-back";
+  back.innerHTML = `<div class="sc-box" role="dialog" aria-modal="true" aria-label="${esc(def.full)}"><button class="sc-x" aria-label="Close">×</button><h3>${esc(def.full)}</h3><div class="sc-sub">Today: wind and gust in knots</div><div class="sc-body">Loading…</div></div>`;
+  back.addEventListener("click", (e) => { if (e.target === back || e.target.closest(".sc-x")) closeStationChart(); });
+  document.body.appendChild(back);
+  scOpen = back;
+  back.querySelector(".sc-x").focus();
+  const body = back.querySelector(".sc-body");
+  try {
+    const day = await stationDay(code, { chatUrl, live });
+    if (scOpen !== back) return;
+    if (!day.pts.length) { body.textContent = "No readings from this station today."; return; }
+    const last = day.pts[day.pts.length - 1];
+    const peak = day.pts.reduce((a, b) => ((b.gust ?? b.kt) > (a.gust ?? a.kt) ? b : a));
+    body.innerHTML = dayChartSvg(day)
+      + `<div class="sc-key"><span><i style="background:#189863"></i>Wind</span><span><i style="background:#e3a33a"></i>Gust</span><span>Arrows: where it blows</span><span>Dashed green: 12kt</span></div>`
+      + `<div class="sc-sub" style="margin-top:6px">Now ${Math.round(last.kt)}${last.gust != null ? ` gusting ${Math.round(last.gust)}` : ""}kt at ${clockOf(last.at)}. Strongest today ${Math.round(peak.gust ?? peak.kt)}kt at ${clockOf(peak.at)}.</div>`
+      + `<div class="sc-src">${code === "kiteloop" ? "Squamish terminal sensor via Kiteloop" : "Hourly readings: Environment Canada, NOAA and the City of Surrey, via halibutbank.ca"}, plus the newest live reading.</div>`;
+  } catch {
+    if (scOpen === back) body.textContent = "Couldn't load today's readings. Try again in a minute.";
+  }
+}
+if (typeof document !== "undefined") document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeStationChart(); });

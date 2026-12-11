@@ -571,7 +571,14 @@ const ASSET_VERSION = await fetch("data/version.json", { cache: "no-store" })
 const { SPOTS, inSector, WEBCAMS } = await import(`./assets/spots.js?v=${ASSET_VERSION}`);
 // Wind dials shared with the Now page (Guillermo, Nov 29 2026: same stations
 // and style on both pages).
-const { dialsHtml, injectDialCss, tideCardsHtml, windPins, WIND_PIN_CSS, MAP_STATIONS } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
+const { dialsHtml, injectDialCss, tideCardsHtml, windPins, WIND_PIN_CSS, MAP_STATIONS, openStationChart } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
+// Tap a dial or a map pin: today's graph for that station (Dec 11 2026).
+function showStationChart(code) {
+  if (typeof openStationChart !== "function") return; // an old cached dials.js
+  openStationChart(code, { chatUrl: CHAT_URL, live: lastWindByCode?.[code] || liveObs?.byCode?.[code] || null });
+}
+document.getElementById("obsGrid")?.addEventListener("click", (e) => { const d = e.target.closest(".dial[data-code]"); if (d) showStationChart(d.dataset.code); });
+document.getElementById("obsGrid")?.addEventListener("keydown", (e) => { const d = e.target.closest(".dial[data-code]"); if (d && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); showStationChart(d.dataset.code); } });
 injectDialCss(`.obs-dials{background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:12px;padding:10px 8px;}
   @media (min-width:760px){.obs-dials{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 6px;}}@media (min-width:1100px){.obs-dials{grid-template-columns:repeat(12,minmax(0,1fr));}}` + (WIND_PIN_CSS || ""));
 const { BC_TZ, probabilityInRange, buildForecastUrl, reshapeOpenMeteo, classifyHour, localHourAndMonth, referenceStationSpeeds, dropModels, buildMosUrl, reshapeMos, applyMos, currentPacificHourString, swellForHours, daylightWindow, isDaylightHour, liveOutflowHours } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
@@ -1717,8 +1724,8 @@ function renderWindPins() {
     if (!isFinite(p.def.lat) || !isFinite(p.def.lon)) continue;
     L.marker([p.def.lat, p.def.lon], {
       icon: L.divIcon({ className: "wind-pin", html: p.html, iconSize: [0, 0], iconAnchor: [0, 0] }),
-      keyboard: false, zIndexOffset: 500, title: p.title,
-    }).bindPopup(p.title).addTo(windLayer);
+      keyboard: false, zIndexOffset: 500, title: `${p.title}. Tap for today's graph`,
+    }).on("click", () => showStationChart(p.def.code)).addTo(windLayer);
   }
 }
 
