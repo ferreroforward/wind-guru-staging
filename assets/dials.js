@@ -12,9 +12,10 @@
 const BC_TZ = "Etc/GMT+7";
 
 // Eight stations (Guillermo, Nov 12 2026), plus Crescent Beach (Dec 9 2026,
-// City of Surrey station in Boundary Bay, via halibutbank.ca), in rows of
-// three by area: Howe Sound and the North Shore, English Bay and the open
-// Strait, then the Delta and Boundary Bay.
+// City of Surrey station in Boundary Bay, via halibutbank.ca) and Vancouver
+// Airport (Dec 11 2026, for the wind pattern over the Fraser delta). Two
+// rows of five (Guillermo's pick): Howe Sound, the North Shore and English
+// Bay first, then the Strait, the delta and Boundary Bay.
 export const DIAL_STATIONS = [
   { code: "was", pin: "l", lat: 49.488, lon: -123.3, name: "Pam Rocks", full: "Pam Rocks, Howe Sound (Porteau)" },
   { code: "kiteloop", pin: "r", lat: 49.689, lon: -123.158, name: "Squamish", full: "Squamish terminal sensor" },
@@ -22,16 +23,18 @@ export const DIAL_STATIONS = [
   { code: "jsca", pin: "br", lat: 49.28, lon: -123.2, name: "Jericho", full: "Jericho Sailing Centre beach station" },
   { code: "46304", pin: "l", lat: 49.3, lon: -123.36, name: "English Bay", full: "English Bay buoy" },
   { code: "46146", pin: "r", lat: 49.337, lon: -123.731, name: "Halibut Bank", full: "Halibut Bank buoy (open Strait)" },
+  { code: "yvr", pin: "l", lat: 49.195, lon: -123.181, name: "YVR", full: "Vancouver International Airport (Sea Island)" },
   { code: "wvf", pin: "l", lat: 49.107, lon: -123.3, name: "Sand Heads", full: "Sand Heads (Strait, Delta)" },
   { code: "vtf", pin: "b", lat: 49.007, lon: -123.13, name: "Tsawwassen", full: "Tsawwassen Ferry Terminal" },
-  { code: "crpile", pin: "b", lat: 49.0122, lon: -122.9411, name: "Crescent Bch", full: "Crescent Beach Ocean station, Boundary Bay (City of Surrey, via halibutbank.ca)" },
+  { code: "crpile", pin: "b", lat: 49.0122, lon: -122.9411, name: "Crescent", full: "Crescent Beach Ocean station, Boundary Bay (City of Surrey, via halibutbank.ca)" },
 ];
 
 export const DIAL_CSS = `
-  .dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 2px}
+  .dials{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 2px}
   .dial{text-align:center;text-decoration:none;color:inherit}
   .dial svg{width:100%;max-width:100px;display:block;margin:0 auto}
-  .dial .n{font-size:12.5px;font-weight:600;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dial .n{font-size:11px;font-weight:600;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.4px}
+  @media (max-width:380px){.dial .n{font-size:9.5px;letter-spacing:-.5px}}
   .dial .a{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dial.stale svg{opacity:.45}
   .tcards{display:grid;grid-template-columns:1fr 1fr;gap:7px}

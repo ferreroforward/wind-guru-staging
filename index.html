@@ -573,7 +573,7 @@ const { SPOTS, inSector, WEBCAMS } = await import(`./assets/spots.js?v=${ASSET_V
 // and style on both pages).
 const { dialsHtml, injectDialCss, tideCardsHtml, windPins, WIND_PIN_CSS, MAP_STATIONS } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
 injectDialCss(`.obs-dials{background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:12px;padding:10px 8px;}
-  @media (min-width:760px){.obs-dials{grid-template-columns:repeat(9,minmax(0,1fr));gap:8px 6px;}}` + (WIND_PIN_CSS || ""));
+  @media (min-width:760px){.obs-dials{grid-template-columns:repeat(10,minmax(0,1fr));gap:8px 6px;}}` + (WIND_PIN_CSS || ""));
 const { BC_TZ, probabilityInRange, buildForecastUrl, reshapeOpenMeteo, classifyHour, localHourAndMonth, referenceStationSpeeds, dropModels, buildMosUrl, reshapeMos, applyMos, currentPacificHourString, swellForHours, daylightWindow, isDaylightHour, liveOutflowHours } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
 
 let forecast = null; // loaded forecast.json shape
