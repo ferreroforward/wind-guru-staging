@@ -1614,7 +1614,10 @@ function renderSpotCards() {
     // hours old under a "right now" label. Softens to "as of HH:MM" once the
     // observation is stale enough that "right now" would be misleading.
     const STALE_OBS_MIN = 90;
-    const isStaleObs = lc && lc.observed_age_min != null && lc.observed_age_min > STALE_OBS_MIN;
+    // Dec 11 2026: count the time since the forecast run too, so a 5am
+    // reading viewed at 9am says "as of 5:00", not "right now".
+    const runAgeMin = forecast?.generated_at ? Math.max(0, (Date.now() - Date.parse(forecast.generated_at)) / 60000) : 0;
+    const isStaleObs = lc && lc.observed_age_min != null && lc.observed_age_min + runAgeMin > STALE_OBS_MIN;
     const rightNowPhrase = isStaleObs ? `as of ${lc.observed_local_time ?? "earlier"}` : "right now";
     const liveBadge = lc
       ? `<div class="live-check ${lc.mismatch ? "mismatch" : "match"}">

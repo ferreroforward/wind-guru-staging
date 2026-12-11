@@ -285,9 +285,16 @@ async function fetchIgetwindObservation(station) {
 
   const speedMs = parseFloat(windObs.val);
   if (!isFinite(speedMs)) return null;
-  const gustObs = match.observations.find((o) => o.type === "WG");
-  const dirObs = match.observations.find((o) => o.type === "WD");
-  const gustMs = gustObs ? parseFloat(gustObs.val) : NaN;
+  // Gust and direction only from the same reading (within 30 minutes): the
+  // feed can hold an old gust, e.g. Sand Heads on Dec 11 2026 showed a 35kt
+  // gust from 10pm the night before next to a 14kt reading at 5am
+  // ("14 to 35kt"). Newest first; a gust under the wind is dropped.
+  const sameReading = (o) => { const t = new Date(String(o.at).replace(" ", "T") + "Z").getTime(); return isFinite(t) && Math.abs(t - atMs) <= 30 * 60000; };
+  const newest = (type) => match.observations.filter((o) => o.type === type && o.val != null && sameReading(o)).sort((a, b) => new Date(b.at) - new Date(a.at))[0];
+  const gustObs = newest("WG");
+  const dirObs = newest("WD");
+  let gustMs = gustObs ? parseFloat(gustObs.val) : NaN;
+  if (isFinite(gustMs) && gustMs < speedMs) gustMs = NaN;
   const dirDeg = dirObs ? parseFloat(dirObs.val) : NaN;
 
   return {
