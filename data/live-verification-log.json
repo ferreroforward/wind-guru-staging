@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-10T00:54:10.418Z",
+  "updated_at": "2026-12-11T17:54:45.758Z",
   "entries": [
     {
       "spot": "boundary-bay",
@@ -1083,6 +1083,19 @@
     },
     {
       "spot": "garry-point",
+      "time": "2026-12-11T10:00",
+      "forecasted": 17.4,
+      "actual": 17.1,
+      "ratio": 0.9827586206896554,
+      "source": "live-station",
+      "station": "Sand Heads",
+      "regime": "synoptic",
+      "mismatch": false,
+      "reasoning": null,
+      "checked_at": "2026-12-11T17:54:45.758Z"
+    },
+    {
+      "spot": "garry-point",
       "time": "2026-12-09T17:00",
       "forecasted": 21.8,
       "actual": 22.9,
@@ -1589,17 +1602,17 @@
       "checked_at": "2026-09-06T20:15:53.016Z"
     },
     {
-      "spot": "garry-point",
-      "time": "2026-09-05T05:00",
-      "forecasted": 8.4,
-      "actual": 5.1,
-      "ratio": 0.6071428571428571,
+      "spot": "tsawwassen-south",
+      "time": "2026-12-11T10:00",
+      "forecasted": 12.7,
+      "actual": 15.1,
+      "ratio": 1.188976377952756,
       "source": "live-station",
-      "station": "Sand Heads",
+      "station": "Tsawwassen Ferry Terminal",
       "regime": "synoptic",
-      "mismatch": true,
-      "reasoning": "Synoptic regime, but the magnitude missed — model agreement was 74%, so spread between models likely explains some of the gap. This hour already had a rider-feedback adjustment applied.",
-      "checked_at": "2026-09-05T12:15:02.256Z"
+      "mismatch": false,
+      "reasoning": null,
+      "checked_at": "2026-12-11T17:54:45.758Z"
     },
     {
       "spot": "tsawwassen-south",
@@ -2172,6 +2185,19 @@
       "mismatch": true,
       "reasoning": "Forecast showed calm/mixed and live wind came in lighter still — models were on the right track, just a bit high.",
       "checked_at": "2026-08-29T20:09:05.755Z"
+    },
+    {
+      "spot": "jericho-spanish-banks",
+      "time": "2026-12-11T10:00",
+      "forecasted": 12.9,
+      "actual": 11.3,
+      "ratio": 0.875968992248062,
+      "source": "live-station",
+      "station": "Jericho Sailing Centre (beach)",
+      "regime": "mixed",
+      "mismatch": false,
+      "reasoning": null,
+      "checked_at": "2026-12-11T17:54:45.758Z"
     },
     {
       "spot": "jericho-spanish-banks",
