@@ -12,10 +12,9 @@
 const BC_TZ = "Etc/GMT+7";
 
 // Eight stations (Guillermo, Nov 12 2026), plus Crescent Beach (Dec 9 2026,
-// City of Surrey station in Boundary Bay, via halibutbank.ca) and Vancouver
-// Airport (Dec 11 2026, for the wind pattern over the Fraser delta). Two
-// rows of five (Guillermo's pick): Howe Sound, the North Shore and English
-// Bay first, then the Strait, the delta and Boundary Bay.
+// City of Surrey station in Boundary Bay, via halibutbank.ca), Vancouver
+// Airport, the Southern Georgia Strait buoy and Entrance Island (Dec 11
+// 2026). The dials show strongest first (dialsHtml), four across on phones.
 // KEEP IN STEP (Guillermo, Dec 11 2026): adding or removing a station here
 // or in MAP_STATIONS also means updating the email alerts: ALERT_STATIONS in
 // worker/chat.js and the STATIONS list in the alerts card in index.html.
@@ -29,11 +28,13 @@ export const DIAL_STATIONS = [
   { code: "yvr", pin: "l", lat: 49.195, lon: -123.181, name: "YVR", full: "Vancouver International Airport (Sea Island)" },
   { code: "wvf", pin: "l", lat: 49.107, lon: -123.3, name: "Sand Heads", full: "Sand Heads (Strait, Delta)" },
   { code: "vtf", pin: "b", lat: 49.007, lon: -123.13, name: "Tsawwassen", full: "Tsawwassen Ferry Terminal" },
+  { code: "46303", pin: "l", lat: 49.025, lon: -123.43, name: "S Strait", full: "Southern Georgia Strait buoy (EC 46303)" },
+  { code: "wel", pin: "t", lat: 49.209, lon: -123.809, name: "Entrance Is", full: "Entrance Island lighthouse, off Nanaimo (open Strait)" },
   { code: "crpile", pin: "b", lat: 49.0122, lon: -122.9411, name: "Crescent", full: "Crescent Beach Ocean station, Boundary Bay (City of Surrey, via halibutbank.ca)" },
 ];
 
 export const DIAL_CSS = `
-  .dials{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 2px}
+  .dials{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 2px}
   .dial{text-align:center;text-decoration:none;color:inherit}
   .dial svg{width:100%;max-width:100px;display:block;margin:0 auto}
   .dial .n{font-size:11px;font-weight:600;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.4px}
@@ -102,8 +103,15 @@ export function dialSvg(st) {
 
 // byCode: { stationCode: { at, kt, gust, dir, hour_ago } }. Readings over
 // 100 minutes old are greyed with "old: 9am"; over 6 hours, "no data".
+// Strongest first (Guillermo, Dec 11 2026): sorted by the gust (the big
+// number), or the wind when there is no gust. Stations with no fresh
+// reading go last, in the list's own order.
 export function dialsHtml(byCode, nowMs = Date.now()) {
-  return DIAL_STATIONS.map((def) => {
+  const fresh = (st) => st && isFinite(st.at) && nowMs - st.at <= 100 * 60000;
+  const val = (st) => (fresh(st) ? (st.gust ?? st.kt ?? -1) : -2);
+  const order = DIAL_STATIONS.map((def, i) => ({ def, i, v: val(byCode?.[def.code]) }))
+    .sort((a, b) => b.v - a.v || a.i - b.i).map((x) => x.def);
+  return order.map((def) => {
     const st = byCode?.[def.code];
     const stale = !st || !isFinite(st.at) || nowMs - st.at > 100 * 60000;
     const when = st && isFinite(st.at) ? clockOf(st.at) : "";

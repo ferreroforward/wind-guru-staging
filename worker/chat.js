@@ -114,6 +114,11 @@ const EC_STATIONS = [
   { code: "vtf", name: "Tsawwassen Ferry Terminal" },
   { code: "yvr", name: "Vancouver Airport" },
   { code: "46146", name: "Halibut Bank buoy" },
+  // Dec 11 2026 (Guillermo): two more open Strait readings for the dials, map
+  // and alerts. 46303 has been down since late November; it shows again
+  // when EC posts it.
+  { code: "46303", name: "Southern Georgia Strait buoy" },
+  { code: "wel", name: "Entrance Island (off Nanaimo, open Strait)" },
 ];
 const STATION_NAMES = { ...Object.fromEntries(EC_STATIONS.map((s) => [s.code, s.name])), jsca: "Jericho Sailing Centre (beach)", kiteloop: "Squamish terminal sensor (Kiteloop)", crpile: "Crescent Beach Ocean station (City of Surrey)", cpmw1: "Cherry Point, Washington (NOAA)", kbli: "Bellingham Airport, Washington", wez: "Saturna Island, East Point" };
 const OBS_MAX_AGE_MS = 10 * 60 * 1000;
@@ -840,15 +845,16 @@ const ALERT_SENDER_INFO = "Wind Guru, a free wind forecast by Guillermo Ferrero,
 // removed from the dials or the map (assets/dials.js DIAL_STATIONS and
 // MAP_STATIONS), update this list and the STATIONS list in the alerts card
 // in index.html too, so riders can set alerts on every station the page shows.
-const ALERT_STATIONS = ["all", "was", "jsca", "kiteloop", "46304", "46146", "wvf", "vtf", "wsb", "yvr", "wsk", "crpile", "cpmw1", "wez", "kbli"];
+const ALERT_STATIONS = ["all", "was", "jsca", "kiteloop", "46304", "46146", "wvf", "vtf", "wsb", "yvr", "wsk", "crpile", "46303", "wel", "cpmw1", "wez", "kbli"];
 // Stations that report about once an hour: one reading is enough. The rest
 // (Jericho, the Squamish terminal, the Ferry Terminal, Point Atkinson,
 // Squamish Airport, Crescent Beach every 10 minutes) need two in a row.
-const HOURLY_STATIONS = new Set(["was", "wgp", "wvf", "yvr", "46304", "46146", "cpmw1", "wez", "kbli"]);
-// The upstream stations (Cherry Point, Saturna, Bellingham) are early signs,
-// not riding spots, so "All stations" leaves them out; riders can still pick
-// each one on its own.
-const UPSTREAM_ALERT = new Set(["cpmw1", "wez", "kbli"]);
+const HOURLY_STATIONS = new Set(["was", "wgp", "wvf", "yvr", "46304", "46146", "46303", "wel", "cpmw1", "wez", "kbli"]);
+// The upstream stations (Cherry Point, Saturna, Bellingham) and the two open
+// Strait ones (Southern Georgia Strait, Entrance Island) are early signs, not
+// riding spots, so "All riding stations" leaves them out; riders can still
+// pick each one on its own.
+const UPSTREAM_ALERT = new Set(["cpmw1", "wez", "kbli", "46303", "wel"]);
 const FORECAST_PICKS = [8, 12, 18, 25];
 const ALERT_SIGNUPS_PER_DAY = 5;
 const MAX_RULES = 20;

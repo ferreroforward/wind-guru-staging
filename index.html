@@ -573,7 +573,7 @@ const { SPOTS, inSector, WEBCAMS } = await import(`./assets/spots.js?v=${ASSET_V
 // and style on both pages).
 const { dialsHtml, injectDialCss, tideCardsHtml, windPins, WIND_PIN_CSS, MAP_STATIONS } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
 injectDialCss(`.obs-dials{background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:12px;padding:10px 8px;}
-  @media (min-width:760px){.obs-dials{grid-template-columns:repeat(10,minmax(0,1fr));gap:8px 6px;}}` + (WIND_PIN_CSS || ""));
+  @media (min-width:760px){.obs-dials{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 6px;}}@media (min-width:1100px){.obs-dials{grid-template-columns:repeat(12,minmax(0,1fr));}}` + (WIND_PIN_CSS || ""));
 const { BC_TZ, probabilityInRange, buildForecastUrl, reshapeOpenMeteo, classifyHour, localHourAndMonth, referenceStationSpeeds, dropModels, buildMosUrl, reshapeMos, applyMos, currentPacificHourString, swellForHours, daylightWindow, isDaylightHour, liveOutflowHours } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
 
 let forecast = null; // loaded forecast.json shape
@@ -2325,13 +2325,14 @@ if (CHAT_URL) {
     ["all", "All riding stations"], ["was", "Pam Rocks"], ["jsca", "Jericho beach station"], ["kiteloop", "Squamish terminal sensor"],
     ["46304", "English Bay buoy"], ["46146", "Halibut Bank buoy"], ["wvf", "Sand Heads"],
     ["vtf", "Tsawwassen Ferry Terminal"], ["wsb", "Point Atkinson"], ["yvr", "Vancouver Airport"], ["wsk", "Squamish Airport"],
-    ["crpile", "Crescent Beach station (Boundary Bay)"],
+    ["crpile", "Crescent Beach station (Boundary Bay)"], ["46303", "Southern Georgia Strait buoy"], ["wel", "Entrance Island (open Strait)"],
     ["cpmw1", "Cherry Point (upstream, early sign for the Delta)"], ["wez", "Saturna (upstream, early sign for Tsawwassen)"], ["kbli", "Bellingham Airport (upstream)"],
   ];
   // KEEP IN STEP (Guillermo, Dec 11 2026): when a station is added to or
   // removed from the dials or the map (assets/dials.js), update this list and
-  // ALERT_STATIONS in worker/chat.js too. "All stations" covers the riding
-  // stations only, not the three upstream ones.
+  // ALERT_STATIONS in worker/chat.js too. "All riding stations" leaves
+  // out the three upstream ones and the two open Strait ones (Southern
+  // Georgia Strait, Entrance Island).
   const SPEEDS = [10, 12, 15, 18, 20, 22, 25, 30];
   const list = document.getElementById("alertsStations");
   const addRow = (code = "was", min = 20) => {
