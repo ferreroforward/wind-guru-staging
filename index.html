@@ -699,7 +699,12 @@ function dayBuckets() {
     const date = h.time.slice(0, 10);
     if (!dates.includes(date)) dates.push(date);
   }
-  return dates.slice(0, 5); // five days since Nov 3 2026
+  // No past days (Guillermo, Dec 12 2026): between midnight and the first
+  // forecast run of the day the snapshot still starts with yesterday, which
+  // showed as an extra "Fri Dec 11" tab. Kept only if nothing else is left.
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: BC_TZ });
+  const ahead = dates.filter(d => d >= today);
+  return (ahead.length ? ahead : dates).slice(0, 5); // five days since Nov 3 2026
 }
 
 function labelForDate(dateStr, idx) {
