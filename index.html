@@ -416,11 +416,12 @@
   #daySelect{background-color:var(--orange);border-color:var(--orange);color:var(--navy);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230B2A3C' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");}
   /* No "Updated … ago" badge in the header (Dec 12 2026, Guillermo) */
   .wl-hero #metaRow{display:none !important;}
-  /* Any width where a button row would wrap (fitPickers adds wl-compact):
-     two drop downs side by side instead, like on phones. */
-  .wl-hero.wl-compact .controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;max-width:640px;}
-  .wl-hero.wl-compact .presets,.wl-hero.wl-compact .day-tabs{display:none;}
-  .wl-hero.wl-compact .wl-select{display:block;}
+  /* Two drop downs side by side at every screen size (Dec 12 2026,
+     Guillermo). The button rows stay hidden in the page: the drop downs
+     press them, so everything else works as before. */
+  .wl-hero .controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;max-width:600px;}
+  .wl-hero .presets,.wl-hero .day-tabs{display:none;}
+  .wl-hero .wl-select{display:block;}
   @media (max-width:899px){.wl-tide .tcards{grid-template-columns:1fr 1fr;}}
   @media (max-width:600px){
     .wl-ask-btn{display:none;}
