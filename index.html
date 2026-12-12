@@ -410,12 +410,16 @@
   .support-btn{background:#F5C451;border-color:#F5C451;color:var(--navy);}
   .about,.disclaimer-full{border:1px solid #E3EAEE;}
   footer{font-size:0.86rem;}
+  .wl-select{display:none;width:100%;appearance:none;-webkit-appearance:none;background:#12384F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23DCE8EE' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center;color:#fff;border:1px solid #3B5F74;border-radius:999px;padding:11px 36px 11px 15px;font:600 15px Inter,sans-serif;cursor:pointer;}
+  .wl-select option{color:#0B2A3C;background:#fff;}
   @media (max-width:899px){.wl-tide .tcards{grid-template-columns:1fr 1fr;}}
   @media (max-width:600px){
     .wl-ask-btn{display:none;}
     .wl-bar{padding:14px 16px 4px;gap:8px 18px;}
     .wl-hero{padding:6px 16px 26px;}
-    .wl-hero .presets,.wl-hero .day-tabs{background:transparent;padding:0;gap:6px;}
+    .wl-hero .controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
+    .wl-hero .presets,.wl-hero .day-tabs{display:none;}
+    .wl-select{display:block;}
     .wl-hero .presets button,.wl-hero .day-tabs button{border:1px solid #3B5F74;padding:8px 13px;}
     .wl-hero .presets button.active{border-color:#fff;}
     .wl-hero .day-tabs button.active{border-color:var(--orange);}
@@ -442,45 +446,49 @@
   <div class="wl-hero">
     <div class="wl-date"><span id="heroDate"></span>Howe Sound, Vancouver and the Delta</div>
     <h1 id="heroHeadline">Where to ride today</h1>
-  <div class="controls">
-    <div class="control-group">
-      <label>Quick picks</label>
-      <div class="presets" id="presets">
-        <button data-lo="8" aria-pressed="false">8+ Light</button>
-        <button data-lo="12" class="active" aria-pressed="true">12+ Sweet spot</button>
-        <button data-lo="18" aria-pressed="false">18+ Powered</button>
-        <button data-lo="25" aria-pressed="false">25+ Full send</button>
-        <button data-mode="foil" aria-pressed="false" title="Waves, not wind: for foil assist boards">🌊 Foil assist</button>
-      </div>
-    </div>
-    <div class="control-group">
-      <label>Day</label>
-      <div class="day-tabs" id="dayTabs"></div>
-    </div>
+  <div class="controls">
+    <div class="control-group">
+      <label>Quick picks</label>
+      <div class="presets" id="presets">
+        <button data-lo="8" aria-pressed="false">8+ Light</button>
+        <button data-lo="12" class="active" aria-pressed="true">12+ Sweet spot</button>
+        <button data-lo="18" aria-pressed="false">18+ Powered</button>
+        <button data-lo="25" aria-pressed="false">25+ Full send</button>
+        <button data-mode="foil" aria-pressed="false" title="Waves, not wind: for foil assist boards">🌊 Foil assist</button>
+      </div>
+      <!-- Phones (Dec 12 2026): drop downs instead of the pill rows. They
+           press the same buttons, so everything else works as before. -->
+      <select class="wl-select" id="rangeSelect" aria-label="Wind range"></select>
+    </div>
+    <div class="control-group">
+      <label>Day</label>
+      <div class="day-tabs" id="dayTabs"></div>
+      <select class="wl-select" id="daySelect" aria-label="Day"></select>
+    </div>
   </div>
-  <div class="meta-row" id="metaRow">
-    <span id="genLabel">Loading forecast…</span>
+  <div class="meta-row" id="metaRow">
+    <span id="genLabel">Loading forecast…</span>
   </div>
   </div>
 </header>
 
 <main>
 
-  <div class="epic-card" id="epicCard" style="display:none;">
-    <div class="epic-eyebrow">🔥 Possible epic day</div>
-    <div class="epic-body" id="epicBody"></div>
-  </div>
-
-
-  <div class="windiest-card" id="windiestCard" style="display:none;">
-    <div class="windiest-eyebrow">💨 Top spots for your range, <span id="windiestWhen"></span></div>
-    <div class="windiest-body" id="windiestBody"></div>
+  <div class="epic-card" id="epicCard" style="display:none;">
+    <div class="epic-eyebrow">🔥 Possible epic day</div>
+    <div class="epic-body" id="epicBody"></div>
   </div>
 
-  <div class="daily-take-card" id="dailyTakeCard" style="display:none;">
-    <div class="daily-take-eyebrow" id="dailyTakeEyebrow">🎯 Guillermo's take</div>
-    <div class="daily-take-when" id="dailyTakeWhen"></div>
-    <div class="daily-take-body" id="dailyTakeBody"></div>
+
+  <div class="windiest-card" id="windiestCard" style="display:none;">
+    <div class="windiest-eyebrow">💨 Top spots for your range, <span id="windiestWhen"></span></div>
+    <div class="windiest-body" id="windiestBody"></div>
+  </div>
+
+  <div class="daily-take-card" id="dailyTakeCard" style="display:none;">
+    <div class="daily-take-eyebrow" id="dailyTakeEyebrow">🎯 Guillermo's take</div>
+    <div class="daily-take-when" id="dailyTakeWhen"></div>
+    <div class="daily-take-body" id="dailyTakeBody"></div>
   </div>
 
   <!-- Wind now and tides (Guillermo, Nov 29 2026; WindLocal layout Dec 12
@@ -492,33 +500,33 @@
     </div>
     <div class="wl-side">
       <div class="wl-card wl-tide"><h2 class="wl-h2">Tide now</h2><div class="tcards" id="tideCards"></div></div>
-  <!-- Ask box near the top (Oct 2026): opens the WindLocal AI panel and sends
-       the question. The floating button only shows once this box is scrolled away. -->
-  <div class="ask-card" id="askCard" style="display:none;">
-    <div class="ask-eyebrow">💬 Ask WindLocal AI<span class="ai-tag">AI</span></div>
-    <form class="ask-row" id="askForm">
-      <input id="askInput" maxlength="500" placeholder="Where should I ride today?" aria-label="Ask WindLocal AI">
-      <button type="submit">Ask</button>
-    </form>
-    <div class="ask-chips" id="askChips">
-      <button type="button">Where is best now?</button>
-      <button type="button">Should I go to Squamish today?</button>
-      <button type="button">Is Porteau working?</button>
-    </div>
-    <div class="ask-note">Answers from this page's forecast and live stations. AI can be wrong.</div>
+  <!-- Ask box near the top (Oct 2026): opens the WindLocal AI panel and sends
+       the question. The floating button only shows once this box is scrolled away. -->
+  <div class="ask-card" id="askCard" style="display:none;">
+    <div class="ask-eyebrow">💬 Ask WindLocal AI<span class="ai-tag">AI</span></div>
+    <form class="ask-row" id="askForm">
+      <input id="askInput" maxlength="500" placeholder="Where should I ride today?" aria-label="Ask WindLocal AI">
+      <button type="submit">Ask</button>
+    </form>
+    <div class="ask-chips" id="askChips">
+      <button type="button">Where is best now?</button>
+      <button type="button">Should I go to Squamish today?</button>
+      <button type="button">Is Porteau working?</button>
+    </div>
+    <div class="ask-note">Answers from this page's forecast and live stations. AI can be wrong.</div>
   </div>
     </div>
   </div>
 
   <section class="wl-card wl-map">
     <h2 class="wl-h2">Map</h2>
-  <div id="map"></div>
-  <div class="legend">
-    <span><span class="dot" style="background:#1fb570"></span>Good odds (≥65%)</span>
-    <span><span class="dot" style="background:#e3b23c"></span>Maybe (35–64%)</span>
-    <span><span class="dot" style="background:#e0546b"></span>Unlikely (&lt;35%)</span>
-    <span><span class="dot" style="background:#4a5776"></span>No data / calm</span>
-    <span>➤ Live wind now at the stations (knots, g = gust; arrow points where it blows). Cherry Pt, Bellingham and Saturna are upstream on S to SE days.</span>
+  <div id="map"></div>
+  <div class="legend">
+    <span><span class="dot" style="background:#1fb570"></span>Good odds (≥65%)</span>
+    <span><span class="dot" style="background:#e3b23c"></span>Maybe (35–64%)</span>
+    <span><span class="dot" style="background:#e0546b"></span>Unlikely (&lt;35%)</span>
+    <span><span class="dot" style="background:#4a5776"></span>No data / calm</span>
+    <span>➤ Live wind now at the stations (knots, g = gust; arrow points where it blows). Cherry Pt, Bellingham and Saturna are upstream on S to SE days.</span>
   </div>
   </section>
 
@@ -530,30 +538,30 @@
   </div>
 
   <section class="wl-card wl-bets">
-  <h2 class="section" id="bestBetsHeading">Best bets for your range, today's window</h2>
+  <h2 class="section" id="bestBetsHeading">Best bets for your range, today's window</h2>
   <div class="best-bets" id="bestBets"><div class="empty">Loading…</div></div>
   </section>
 
   <div id="spotsTop"></div>
-  <div class="cards-head">
-    <h2 class="section">Hour by hour</h2>
-    <!-- Rider request (Oct 2026): see every spot's hours, not only the ones
-         with a decent shot at the chosen range. Remembered per browser. -->
-    <label class="show-all"><input type="checkbox" id="showAllSpots"> Show all spots</label>
-  </div>
-  <!-- Daylight line (Oct 23 2026): moved here from under the day tabs,
-       where it sat next to the hours it describes and left a gap there. -->
-  <div class="daylight-note" id="daylightNote"></div>
-  <div class="cards-note" id="cardsNote"></div>
-  <div id="spotCards"><div class="empty">Loading…</div></div>
+  <div class="cards-head">
+    <h2 class="section">Hour by hour</h2>
+    <!-- Rider request (Oct 2026): see every spot's hours, not only the ones
+         with a decent shot at the chosen range. Remembered per browser. -->
+    <label class="show-all"><input type="checkbox" id="showAllSpots"> Show all spots</label>
+  </div>
+  <!-- Daylight line (Oct 23 2026): moved here from under the day tabs,
+       where it sat next to the hours it describes and left a gap there. -->
+  <div class="daylight-note" id="daylightNote"></div>
+  <div class="cards-note" id="cardsNote"></div>
+  <div id="spotCards"><div class="empty">Loading…</div></div>
   <div id="globalTip"></div>
 
-  <div id="obsSection" style="display:none;">
-    <div id="camBlock" style="display:none;">
-      <h3 class="cam-head">📷 Webcams</h3>
-      <div class="obs-note" style="margin-top:0;">Latest picture from each camera where the owner publishes one, refreshed every 2 minutes. Tap a camera for the owner's live page.</div>
-      <div class="obs-grid" id="camGrid"></div>
-    </div>
+  <div id="obsSection" style="display:none;">
+    <div id="camBlock" style="display:none;">
+      <h3 class="cam-head">📷 Webcams</h3>
+      <div class="obs-note" style="margin-top:0;">Latest picture from each camera where the owner publishes one, refreshed every 2 minutes. Tap a camera for the owner's live page.</div>
+      <div class="obs-grid" id="camGrid"></div>
+    </div>
   </div>
 
   <div class="wl-row">
@@ -562,153 +570,153 @@
       <p>A station reaches your speed, Porteau outflow, the Squamish go signal, or tomorrow looks good. Invite only for now.</p>
       <a href="#alerts" class="wl-pill-btn">Set up alerts</a>
     </div>
-  <div class="support">
-    <div class="support-text">
-      <b>Enjoying WindLocal?</b><br>
-      It's free and always will be. If it's saved you a wasted trip to the beach, you're welcome to buy me a coffee.
-    </div>
-    <!-- Stripe payment link (Oct 2026): card, Apple Pay or Google Pay, no
-         account or login needed. PayPal stays as a second option. -->
-    <div class="support-actions">
-      <a class="support-btn" href="https://buy.stripe.com/00wfZg2P27G82ry10k1wY00" target="_blank" rel="noopener">☕ Buy me a coffee</a>
-      <div class="support-sub">Card, Apple Pay or Google Pay, no account needed · or <a href="https://paypal.me/ferreroforward" target="_blank" rel="noopener">PayPal</a></div>
-    </div>
+  <div class="support">
+    <div class="support-text">
+      <b>Enjoying WindLocal?</b><br>
+      It's free and always will be. If it's saved you a wasted trip to the beach, you're welcome to buy me a coffee.
+    </div>
+    <!-- Stripe payment link (Oct 2026): card, Apple Pay or Google Pay, no
+         account or login needed. PayPal stays as a second option. -->
+    <div class="support-actions">
+      <a class="support-btn" href="https://buy.stripe.com/00wfZg2P27G82ry10k1wY00" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+      <div class="support-sub">Card, Apple Pay or Google Pay, no account needed · or <a href="https://paypal.me/ferreroforward" target="_blank" rel="noopener">PayPal</a></div>
+    </div>
   </div>
   </div>
 
-  <div class="alerts-card" id="alerts" style="display:none;">
-    <h3>📧 Email alerts</h3>
-    <div class="ask-note" style="margin-top:0;">Invite only for now. At most one email per alert per day, only in daylight (the forecast heads up comes around 7pm). Every email has a link to stop them. We keep your email and your choices only to send these alerts.</div>
-    <form id="alertsForm">
-      <div class="row"><input type="email" id="alertsEmail" placeholder="Your email" autocomplete="email" required aria-label="Your email"><input type="text" id="alertsInvite" placeholder="Invite code" autocomplete="off" required aria-label="Invite code" style="flex:0 1 160px;min-width:120px;"></div>
-      <div class="group"><b>Station reaches a wind speed</b> <span class="ask-note">(average wind, held for two readings)</span>
-        <div id="alertsStations"></div>
-        <button type="button" class="light" id="alertsAddStation">+ Add a station</button>
-      </div>
-      <div class="group"><b>Triggers</b>
-        <label class="check"><input type="checkbox" id="alertsPorteau"> Porteau outflow: Pam Rocks 22kt or more from the north</label>
-        <label class="check"><input type="checkbox" id="alertsSquamish"> Squamish go signal (morning checklist, checked 10:30am to 1:30pm)</label>
-      </div>
-      <div class="group"><b>Evening heads up for tomorrow</b>
-        <label class="check"><input type="checkbox" id="alertsForecastOn"> Email me around 7pm when tomorrow looks good at</label>
-        <div class="dir-chips" id="alertsSpots" role="group" aria-label="Spots" style="margin:6px 0;"></div>
-        <div class="row"><select id="alertsMin" aria-label="Wind"><option value="8">8+ Light</option><option value="12" selected>12+ Sweet spot</option><option value="18">18+ Powered</option><option value="25">25+ Full send</option></select><select id="alertsPct" aria-label="Odds"><option value="50">50% odds</option><option value="60">60% odds</option><option value="70" selected>70% odds</option><option value="80">80% odds</option><option value="90">90% odds</option></select></div>
-      </div>
-      <div class="row" style="margin-top:12px;"><button type="submit" id="alertsSubmit">Send me a confirm email</button></div>
-      <div class="alerts-status" id="alertsStatus"></div>
-    </form>
+  <div class="alerts-card" id="alerts" style="display:none;">
+    <h3>📧 Email alerts</h3>
+    <div class="ask-note" style="margin-top:0;">Invite only for now. At most one email per alert per day, only in daylight (the forecast heads up comes around 7pm). Every email has a link to stop them. We keep your email and your choices only to send these alerts.</div>
+    <form id="alertsForm">
+      <div class="row"><input type="email" id="alertsEmail" placeholder="Your email" autocomplete="email" required aria-label="Your email"><input type="text" id="alertsInvite" placeholder="Invite code" autocomplete="off" required aria-label="Invite code" style="flex:0 1 160px;min-width:120px;"></div>
+      <div class="group"><b>Station reaches a wind speed</b> <span class="ask-note">(average wind, held for two readings)</span>
+        <div id="alertsStations"></div>
+        <button type="button" class="light" id="alertsAddStation">+ Add a station</button>
+      </div>
+      <div class="group"><b>Triggers</b>
+        <label class="check"><input type="checkbox" id="alertsPorteau"> Porteau outflow: Pam Rocks 22kt or more from the north</label>
+        <label class="check"><input type="checkbox" id="alertsSquamish"> Squamish go signal (morning checklist, checked 10:30am to 1:30pm)</label>
+      </div>
+      <div class="group"><b>Evening heads up for tomorrow</b>
+        <label class="check"><input type="checkbox" id="alertsForecastOn"> Email me around 7pm when tomorrow looks good at</label>
+        <div class="dir-chips" id="alertsSpots" role="group" aria-label="Spots" style="margin:6px 0;"></div>
+        <div class="row"><select id="alertsMin" aria-label="Wind"><option value="8">8+ Light</option><option value="12" selected>12+ Sweet spot</option><option value="18">18+ Powered</option><option value="25">25+ Full send</option></select><select id="alertsPct" aria-label="Odds"><option value="50">50% odds</option><option value="60">60% odds</option><option value="70" selected>70% odds</option><option value="80">80% odds</option><option value="90">90% odds</option></select></div>
+      </div>
+      <div class="row" style="margin-top:12px;"><button type="submit" id="alertsSubmit">Send me a confirm email</button></div>
+      <div class="alerts-status" id="alertsStatus"></div>
+    </form>
   </div>
 
-  <!-- Disclaimer (Guillermo, Oct 2026): shown on a visitor's first visit,
-       and again whenever DISCLAIMER_VERSION changes, until they accept.
-       Always reachable from the footer link. -->
-  <div class="report-modal-backdrop disclaimer-backdrop" id="disclaimerBackdrop" style="display:none;">
-    <div class="report-modal disclaimer-modal" role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle">
-      <h3 id="disclaimerTitle">⚠️ Use at your own risk</h3>
-      <p>WindLocal is a free, unofficial forecast tool built by a local rider. Its forecasts, odds, spot notes and recommendations can be wrong, out of date or incomplete, and conditions on the water change fast.</p>
-      <p>Wind and water sports are dangerous. Using this site, and acting on anything it shows, is entirely at your own risk. You are responsible for checking official forecasts and live conditions, knowing and following local rules and regulations, judging your own ability and equipment, and deciding whether it is safe to go out.</p>
-      <p><b>By using this site you accept all risk and all liability for your use of its information and recommendations, and you agree that WindLocal and its creator are not liable for any injury, loss or damage.</b></p>
-      <p>WindLocal AI, the chat on this page, is an AI and can be wrong. Questions, answers and any feedback sent through it are kept for up to 90 days, without names or IP addresses, to improve it. A conditions report is only sent if you tap Send, and like all reports it becomes public on GitHub.</p>
-      <div class="report-modal-actions">
-        <button type="button" id="disclaimerAccept">I understand and accept</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="report-modal-backdrop" id="reportModalBackdrop" style="display:none;">
-    <div class="report-modal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
-      <h3 id="reportModalTitle">Report actual conditions</h3>
-      <div class="report-modal-context" id="reportModalContext"></div>
-      <label class="report-field">Actual sustained wind (kt)
-        <input type="number" id="reportActualMin" min="0" max="80" step="1" inputmode="numeric" placeholder="e.g. 20">
-      </label>
-      <label class="report-field">Gust (kt) <span class="optional">optional</span>
-        <input type="number" id="reportActualGust" min="0" max="90" step="1" inputmode="numeric" placeholder="e.g. 25">
-      </label>
-      <!-- Wind direction (Oct 2026, Guillermo): matters most at direction
-           sensitive spots (Tsawwassen, Crescent Beach, Jericho, Squamish). -->
-      <label class="report-field">Wind direction <span class="optional">optional, where it blew from</span>
-        <select id="reportWindDir">
-          <option value="">Not sure</option>
-          <option value="N">N</option>
-          <option value="NNE">NNE</option>
-          <option value="NE">NE</option>
-          <option value="ENE">ENE</option>
-          <option value="E">E</option>
-          <option value="ESE">ESE</option>
-          <option value="SE">SE</option>
-          <option value="SSE">SSE</option>
-          <option value="S">S</option>
-          <option value="SSW">SSW</option>
-          <option value="SW">SW</option>
-          <option value="WSW">WSW</option>
-          <option value="W">W</option>
-          <option value="WNW">WNW</option>
-          <option value="NW">NW</option>
-          <option value="NNW">NNW</option>
-        </select>
-      </label>
-      <label class="report-field">Waves <span class="optional">optional, helps tune the swell forecast</span>
-        <select id="reportWaveSize">
-          <option value="">Not sure</option>
-          <option value="flat">Flat</option>
-          <option value="chop">Chop</option>
-          <option value="waves">Waves</option>
-          <option value="good swell">Good swell</option>
-        </select>
-      </label>
-      <label class="report-field">Weeds <span class="optional">optional, floating weed or eelgrass in the water</span>
-        <select id="reportWeeds">
-          <option value="">Not sure</option>
-          <option value="none">None</option>
-          <option value="some">Some</option>
-          <option value="lots">Lots</option>
-        </select>
-      </label>
-      <div class="report-modal-msg" id="reportModalMsg"></div>
-      <div class="report-modal-actions">
-        <button type="button" class="secondary" id="reportModalCancel">Cancel</button>
-        <button type="button" id="reportModalSubmit">Submit</button>
-      </div>
-    </div>
-  </div>
+  <!-- Disclaimer (Guillermo, Oct 2026): shown on a visitor's first visit,
+       and again whenever DISCLAIMER_VERSION changes, until they accept.
+       Always reachable from the footer link. -->
+  <div class="report-modal-backdrop disclaimer-backdrop" id="disclaimerBackdrop" style="display:none;">
+    <div class="report-modal disclaimer-modal" role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle">
+      <h3 id="disclaimerTitle">⚠️ Use at your own risk</h3>
+      <p>WindLocal is a free, unofficial forecast tool built by a local rider. Its forecasts, odds, spot notes and recommendations can be wrong, out of date or incomplete, and conditions on the water change fast.</p>
+      <p>Wind and water sports are dangerous. Using this site, and acting on anything it shows, is entirely at your own risk. You are responsible for checking official forecasts and live conditions, knowing and following local rules and regulations, judging your own ability and equipment, and deciding whether it is safe to go out.</p>
+      <p><b>By using this site you accept all risk and all liability for your use of its information and recommendations, and you agree that WindLocal and its creator are not liable for any injury, loss or damage.</b></p>
+      <p>WindLocal AI, the chat on this page, is an AI and can be wrong. Questions, answers and any feedback sent through it are kept for up to 90 days, without names or IP addresses, to improve it. A conditions report is only sent if you tap Send, and like all reports it becomes public on GitHub.</p>
+      <div class="report-modal-actions">
+        <button type="button" id="disclaimerAccept">I understand and accept</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="report-modal-backdrop" id="reportModalBackdrop" style="display:none;">
+    <div class="report-modal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+      <h3 id="reportModalTitle">Report actual conditions</h3>
+      <div class="report-modal-context" id="reportModalContext"></div>
+      <label class="report-field">Actual sustained wind (kt)
+        <input type="number" id="reportActualMin" min="0" max="80" step="1" inputmode="numeric" placeholder="e.g. 20">
+      </label>
+      <label class="report-field">Gust (kt) <span class="optional">optional</span>
+        <input type="number" id="reportActualGust" min="0" max="90" step="1" inputmode="numeric" placeholder="e.g. 25">
+      </label>
+      <!-- Wind direction (Oct 2026, Guillermo): matters most at direction
+           sensitive spots (Tsawwassen, Crescent Beach, Jericho, Squamish). -->
+      <label class="report-field">Wind direction <span class="optional">optional, where it blew from</span>
+        <select id="reportWindDir">
+          <option value="">Not sure</option>
+          <option value="N">N</option>
+          <option value="NNE">NNE</option>
+          <option value="NE">NE</option>
+          <option value="ENE">ENE</option>
+          <option value="E">E</option>
+          <option value="ESE">ESE</option>
+          <option value="SE">SE</option>
+          <option value="SSE">SSE</option>
+          <option value="S">S</option>
+          <option value="SSW">SSW</option>
+          <option value="SW">SW</option>
+          <option value="WSW">WSW</option>
+          <option value="W">W</option>
+          <option value="WNW">WNW</option>
+          <option value="NW">NW</option>
+          <option value="NNW">NNW</option>
+        </select>
+      </label>
+      <label class="report-field">Waves <span class="optional">optional, helps tune the swell forecast</span>
+        <select id="reportWaveSize">
+          <option value="">Not sure</option>
+          <option value="flat">Flat</option>
+          <option value="chop">Chop</option>
+          <option value="waves">Waves</option>
+          <option value="good swell">Good swell</option>
+        </select>
+      </label>
+      <label class="report-field">Weeds <span class="optional">optional, floating weed or eelgrass in the water</span>
+        <select id="reportWeeds">
+          <option value="">Not sure</option>
+          <option value="none">None</option>
+          <option value="some">Some</option>
+          <option value="lots">Lots</option>
+        </select>
+      </label>
+      <div class="report-modal-msg" id="reportModalMsg"></div>
+      <div class="report-modal-actions">
+        <button type="button" class="secondary" id="reportModalCancel">Cancel</button>
+        <button type="button" id="reportModalSubmit">Submit</button>
+      </div>
+    </div>
+  </div>
 
 
-  <div class="about" style="margin-top:16px;">
-    <b>Explore more</b>
-    <div class="links-list" style="margin-top:8px;">
-      <div><a href="https://squamishwindsports.com/conditions/wind/" target="_blank" rel="noopener">Squamish Windsports Society</a> — live Squamish Spit wind meter</div>
-      <div><a href="https://wx.ikitesurf.com/spot/1436" target="_blank" rel="noopener">iKitesurf / Weatherflow</a> — subscription wind data for Squamish</div>
-      <div><a href="https://wtfbc.ca/swob.php" target="_blank" rel="noopener">Weather Talk For BC</a> — live surface conditions board across the region (see above)</div>
-      <div><a href="https://wtfbc.ca/" target="_blank" rel="noopener">wtfbc.ca forums</a> — BC windsports community talk, reports and photos</div>
-      <div><a href="https://igetwind.com/" target="_blank" rel="noopener">iGetwind</a> — wind/surf/tide forecasts and station data</div>
-      <div><a href="https://kiteloop.vercel.app/" target="_blank" rel="noopener">Kiteloop</a> — Squamish-focused pressure-gradient forecasting tool</div>
-      <div><a href="https://squamish-wind.lovelyco.de/" target="_blank" rel="noopener">Squamish Wind</a> — another independent Squamish forecast worth comparing</div>
-      <div><a href="https://www.westcoastwindsports.com/blogs/local-knowledge/forecasting-squamish-wind-with-jack-rieder" target="_blank" rel="noopener">West Coast Wind Sports</a> — Jack Rieder's Squamish forecasting field notes, the source for our thermal calibration</div>
-      <div><a href="https://jsca.bc.ca/" target="_blank" rel="noopener">Jericho Sailing Centre Association</a></div>
-      <div><a href="https://halibutbank.ca/" target="_blank" rel="noopener">Halibut Bank</a> — Salish Sea waves and wind; our Crescent Beach dial is the City of Surrey's Crescent Beach Ocean station, read through its open data feed</div>
-    </div>
-  </div>
-
-  <div class="about">
-    <b>How this works.</b> We check the wind forecast for every spot and show your odds of getting your chosen wind speed, hour by hour. Green means good odds, yellow means maybe, red means unlikely.
-    <br><br>
-    <b>Tuned by local knowledge.</b> Some spots have quirky local wind patterns that generic forecasts miss — we adjust for that using real reports from local riders and nearby live wind stations, so the numbers get more accurate over time. Tap any hour on a spot’s forecast and use "Report actual conditions" to help tune it further.
-    <br><br>
-    <b>Learned from a year of station data.</b> For Steveston, Tsawwassen, Erwin Park and Porteau (through Pam Rocks), the number comes from a blend of the best models fitted to a full year of Environment Canada station readings, which fixes each model's local habits.
-    <br><br>
-    <b>Only the good options are listed below.</b> The cards at the top show up to four spots with the best odds for your range, best first; tap one to jump to its hours. The lists below only include spots with a decent shot at your chosen range, to keep the page short — every spot is still shown on the map above regardless of odds.
-    <br><br>
-    <b>Guillermo's take.</b> When it shows up, that's my own read on a specific day — not part of the model, just what I think based on my own research. It only appears for days I've actually commented on.
-    <br><br>
-    This is a forecasting aid, not a safety guarantee — always check current conditions, tides and marine warnings before heading out.
-  </div>
-
-  <!-- Full disclaimer, always visible at the bottom (Guillermo, Oct 2026).
-       Filled from the popup's text on load so the wording lives in one place. -->
-  <section class="disclaimer-full" id="disclaimerFull" aria-labelledby="disclaimerFullTitle">
-    <h2 id="disclaimerFullTitle">⚠️ Disclaimer: use at your own risk</h2>
-    <div id="disclaimerFullText"></div>
+  <div class="about" style="margin-top:16px;">
+    <b>Explore more</b>
+    <div class="links-list" style="margin-top:8px;">
+      <div><a href="https://squamishwindsports.com/conditions/wind/" target="_blank" rel="noopener">Squamish Windsports Society</a> — live Squamish Spit wind meter</div>
+      <div><a href="https://wx.ikitesurf.com/spot/1436" target="_blank" rel="noopener">iKitesurf / Weatherflow</a> — subscription wind data for Squamish</div>
+      <div><a href="https://wtfbc.ca/swob.php" target="_blank" rel="noopener">Weather Talk For BC</a> — live surface conditions board across the region (see above)</div>
+      <div><a href="https://wtfbc.ca/" target="_blank" rel="noopener">wtfbc.ca forums</a> — BC windsports community talk, reports and photos</div>
+      <div><a href="https://igetwind.com/" target="_blank" rel="noopener">iGetwind</a> — wind/surf/tide forecasts and station data</div>
+      <div><a href="https://kiteloop.vercel.app/" target="_blank" rel="noopener">Kiteloop</a> — Squamish-focused pressure-gradient forecasting tool</div>
+      <div><a href="https://squamish-wind.lovelyco.de/" target="_blank" rel="noopener">Squamish Wind</a> — another independent Squamish forecast worth comparing</div>
+      <div><a href="https://www.westcoastwindsports.com/blogs/local-knowledge/forecasting-squamish-wind-with-jack-rieder" target="_blank" rel="noopener">West Coast Wind Sports</a> — Jack Rieder's Squamish forecasting field notes, the source for our thermal calibration</div>
+      <div><a href="https://jsca.bc.ca/" target="_blank" rel="noopener">Jericho Sailing Centre Association</a></div>
+      <div><a href="https://halibutbank.ca/" target="_blank" rel="noopener">Halibut Bank</a> — Salish Sea waves and wind; our Crescent Beach dial is the City of Surrey's Crescent Beach Ocean station, read through its open data feed</div>
+    </div>
+  </div>
+
+  <div class="about">
+    <b>How this works.</b> We check the wind forecast for every spot and show your odds of getting your chosen wind speed, hour by hour. Green means good odds, yellow means maybe, red means unlikely.
+    <br><br>
+    <b>Tuned by local knowledge.</b> Some spots have quirky local wind patterns that generic forecasts miss — we adjust for that using real reports from local riders and nearby live wind stations, so the numbers get more accurate over time. Tap any hour on a spot’s forecast and use "Report actual conditions" to help tune it further.
+    <br><br>
+    <b>Learned from a year of station data.</b> For Steveston, Tsawwassen, Erwin Park and Porteau (through Pam Rocks), the number comes from a blend of the best models fitted to a full year of Environment Canada station readings, which fixes each model's local habits.
+    <br><br>
+    <b>Only the good options are listed below.</b> The cards at the top show up to four spots with the best odds for your range, best first; tap one to jump to its hours. The lists below only include spots with a decent shot at your chosen range, to keep the page short — every spot is still shown on the map above regardless of odds.
+    <br><br>
+    <b>Guillermo's take.</b> When it shows up, that's my own read on a specific day — not part of the model, just what I think based on my own research. It only appears for days I've actually commented on.
+    <br><br>
+    This is a forecasting aid, not a safety guarantee — always check current conditions, tides and marine warnings before heading out.
+  </div>
+
+  <!-- Full disclaimer, always visible at the bottom (Guillermo, Oct 2026).
+       Filled from the popup's text on load so the wording lives in one place. -->
+  <section class="disclaimer-full" id="disclaimerFull" aria-labelledby="disclaimerFullTitle">
+    <h2 id="disclaimerFullTitle">⚠️ Disclaimer: use at your own risk</h2>
+    <div id="disclaimerFullText"></div>
   </section>
 </main>
 
@@ -882,7 +890,22 @@ function renderDayTabs() {
     const w = daylightWindow(date, 49.28, -123.12); // Vancouver; the spots differ by a minute or two
     note.textContent = `☀️ First light ${w.firstLabel}, last light ${w.lastLabel}. Hours in the dark are left out.`;
   }
+  syncPickerSelects();
 }
+// The phone drop downs mirror the pill rows: same choices, same active one.
+function syncPickerSelects() {
+  const rs = document.getElementById("rangeSelect"), ds = document.getElementById("daySelect");
+  if (rs) {
+    const btns = [...presetsEl.querySelectorAll("button")];
+    rs.innerHTML = btns.map((b, i) => `<option value="${i}"${b.classList.contains("active") ? " selected" : ""}>${b.textContent.trim()}</option>`).join("");
+  }
+  if (ds) {
+    const btns = [...dayTabsEl.querySelectorAll("button")];
+    ds.innerHTML = btns.map((b, i) => `<option value="${i}"${b.classList.contains("active") ? " selected" : ""}>${b.textContent.trim()}</option>`).join("");
+  }
+}
+document.getElementById("rangeSelect")?.addEventListener("change", (e) => presetsEl.querySelectorAll("button")[Number(e.target.value)]?.click());
+document.getElementById("daySelect")?.addEventListener("change", (e) => dayTabsEl.querySelectorAll("button")[Number(e.target.value)]?.click());
 
 function hoursForSelectedDay(spot) {
   const dates = dayBuckets();
