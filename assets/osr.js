@@ -1,0 +1,136 @@
+// On site report form (Dec 12 2026): the quick "what is the wind doing
+// where you are" form, shared by the Now page and the full page so both
+// always show the same pop up. Big buttons, knots only (Guillermo, Nov 12
+// 2026). It posts to the report Worker, which files a "wind-report" issue
+// exactly like the full report form does.
+//
+//   openOsrForm({ spots, forecast, reportUrl, spot, onSent })
+//     spots     SPOTS from spots.js
+//     forecast  the loaded forecast.json, or a function returning it
+//               (for the forecast at that hour)
+//     reportUrl the report Worker address (staging or production)
+//     spot      spot id to start on (optional)
+//     onSent    called with the report once the Worker accepts it
+
+// BC wall clock is fixed UTC-7 (year round since Nov 2026).
+const BC_TZ = "Etc/GMT+7";
+const bcParts = (ms) => Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: BC_TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map(p => [p.type, p.value]));
+const bcDate = (ms) => { const p = bcParts(ms); return `${p.year}-${p.month}-${p.day}`; };
+const bcHM = (ms) => { const p = bcParts(ms); return `${p.hour}:${p.minute}`; };
+const bcHour = (ms) => { const p = bcParts(ms); return `${p.year}-${p.month}-${p.day}T${p.hour}:00`; };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// Short names so the buttons fit a phone. Steveston is never offered.
+export const OSR_SHORT = { "squamish-spit": "Squamish", "porteau-cove": "Porteau", "jericho-spanish-banks": "Jericho", "boundary-bay": "Boundary Bay", "white-rock-east": "White Rock", "crescent-beach": "Crescent Beach", "tsawwassen-south": "Tsawwassen causeway", "erwin-park": "Erwin Park", "dundarave-pier": "Dundarave", "ambleside": "Ambleside", "cates-park": "Cates Park" };
+const DIRS8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
+const CSS = `
+.osrx{position:fixed;inset:0;background:rgba(11,42,60,.5);display:none;align-items:flex-end;justify-content:center;z-index:3000}
+.osrx.open{display:flex}
+.osrx .bx{background:#fff;color:#0B2A3C;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom));font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:0 12px 40px rgba(11,42,60,.25)}
+@media (min-width:700px){.osrx{align-items:center}.osrx .bx{border-radius:16px}}
+.osrx .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.osrx .hd b{font-size:15px}
+.osrx .x{background:#EEF3F4;border:0;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer;color:#0B2A3C}
+.osrx .sub{font-size:11.5px;color:#4F6573}
+.osrx .lab{font-size:11px;font-weight:700;color:#4F6573;text-transform:uppercase;letter-spacing:.04em;margin:10px 0 5px}
+.osrx .chips{display:flex;flex-wrap:wrap;gap:5px}
+.osrx .chip{border:1px solid #DCE4E8;background:#EEF3F4;border-radius:9px;padding:8px 9px;font-size:13px;font-weight:600;cursor:pointer;min-width:42px;font-family:inherit;color:#0B2A3C}
+.osrx .chip.on{background:#0E7C86;border-color:#0E7C86;color:#fff}
+.osrx .chips.big .chip{min-width:52px;padding:10px 6px;font-size:15px}
+.osrx .send{width:100%;margin-top:14px;background:#F28C38;color:#0B2A3C;border:0;border-radius:999px;padding:12px 16px;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}
+.osrx .send:disabled{opacity:.5;cursor:default}
+.osrx .msg{font-size:12.5px;margin-top:8px}
+`;
+
+let el = null, ctx = null;
+const form = { spot: null, when: 0, speed: null, gust: null, dir: null, waves: null };
+const q = (id) => el.querySelector(`[data-f="${id}"]`);
+
+function ensure() {
+  if (el) return;
+  const st = document.createElement("style");
+  st.textContent = CSS;
+  document.head.appendChild(st);
+  el = document.createElement("div");
+  el.className = "osrx";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
+  el.setAttribute("aria-label", "On site report");
+  el.innerHTML = `<div class="bx">
+  <div class="hd"><b>📍 On site report</b><button class="x" type="button" aria-label="Close" data-f="close">✕</button></div>
+  <div class="sub">What is the wind doing where you are? It shows on the Now page for other riders and helps tune the forecast.</div>
+  <div class="lab">Spot</div><div class="chips" data-f="spot"></div>
+  <div class="lab">When</div><div class="chips" data-f="when"></div>
+  <div class="lab">Wind (knots)</div><div class="chips big" data-f="speed"></div>
+  <div class="lab">Gusts (knots, optional)</div><div class="chips big" data-f="gust"></div>
+  <div class="lab">From (optional)</div><div class="chips" data-f="dir"></div>
+  <div class="lab">Water (optional)</div><div class="chips" data-f="waves"></div>
+  <button class="send" type="button" data-f="send">Send report</button>
+  <div class="msg" data-f="msg"></div>
+</div>`;
+  document.body.appendChild(el);
+  q("close").onclick = closeOsrForm;
+  el.onclick = (e) => { if (e.target === el) closeOsrForm(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && el.classList.contains("open")) closeOsrForm(); });
+  q("send").onclick = send;
+}
+
+function chips(key, items, fmt = (x) => x) {
+  const box = q(key);
+  box.innerHTML = items.map(v => `<button type="button" class="chip${form[key] === v ? " on" : ""}">${esc(fmt(v))}</button>`).join("");
+  box.querySelectorAll(".chip").forEach((b, i) => b.onclick = () => {
+    form[key] = form[key] === items[i] && key !== "spot" && key !== "when" ? null : items[i];
+    build();
+  });
+}
+
+function build() {
+  const ids = (ctx.spots || []).map(s => s.id).filter(id => OSR_SHORT[id]);
+  chips("spot", ids, (id) => OSR_SHORT[id]);
+  chips("when", [0, 30, 60, 120], (m) => m === 0 ? "Now" : m < 60 ? `${m} min ago` : `${m / 60}h ago`);
+  chips("speed", [0, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 35], (k) => k === 0 ? "calm" : k === 35 ? "35+" : k);
+  chips("gust", [10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 35, 40], (k) => k === 40 ? "40+" : k);
+  chips("dir", DIRS8);
+  chips("waves", ["flat", "chop", "waves", "good swell"]);
+  q("send").disabled = !form.spot || form.speed == null;
+}
+
+export function openOsrForm(options) {
+  ctx = options || {};
+  ensure();
+  if (ctx.spot && OSR_SHORT[ctx.spot]) form.spot = ctx.spot;
+  form.when = 0; form.speed = null; form.gust = null; form.dir = null; form.waves = null;
+  q("msg").textContent = "";
+  build();
+  el.classList.add("open");
+}
+
+export function closeOsrForm() { el?.classList.remove("open"); }
+
+async function send() {
+  const at = Date.now() - form.when * 60000;
+  const date = bcDate(at), time = bcHM(at);
+  const fc = typeof ctx.forecast === "function" ? ctx.forecast() : ctx.forecast;
+  const sd = fc?.spots?.find(s => s.id === form.spot);
+  const h = sd?.hours?.find(x => x.time === bcHour(at));
+  const body = {
+    spot: form.spot, date, time,
+    forecast_speed: h?.speed_kt != null ? Math.round(h.speed_kt * 10) / 10 : "", // not rounded to a whole knot: a 0.4kt forecast must not become 0 (skipped by calibration)
+    forecast_dir: h?.direction_label || null,
+    actual_speed: form.speed,
+    actual_gust: form.gust != null && form.gust > form.speed ? form.gust : null,
+    wind_dir: form.dir, wave_size: form.waves,
+  };
+  q("send").disabled = true; q("msg").textContent = "Sending…";
+  try {
+    const r = await fetch(ctx.reportUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(String(r.status));
+    q("msg").textContent = "✅ Thanks! Your report is in.";
+    try { ctx.onSent?.({ spot: body.spot, date, time, speed: body.actual_speed, gust: body.actual_gust, dir: body.wind_dir, waves: body.wave_size, posted_at: new Date().toISOString() }); } catch { /* the report is in either way */ }
+    setTimeout(closeOsrForm, 1200);
+  } catch {
+    q("msg").textContent = "Couldn't send it right now. Please try again in a minute.";
+    q("send").disabled = false;
+  }
+}

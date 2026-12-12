@@ -336,6 +336,8 @@
   .wl-nav{display:flex;gap:6px 18px;flex-wrap:wrap;}
   .wl-nav a{color:#C9D8E0;text-decoration:none;font-size:15px;padding:6px 0;}
   .wl-nav a:hover{color:#fff;}
+  .wl-nav a.wl-nav-report{color:var(--orange);font-weight:600;}
+  .wl-nav a.wl-nav-report:hover{color:#FFB070;}
   .wl-ask-btn{margin-left:auto;background:var(--orange);color:var(--navy);border:0;border-radius:999px;padding:11px 18px;font:600 15px Inter,sans-serif;cursor:pointer;}
   .wl-ask-btn:hover{background:#F59E55;}
   .wl-hero{max-width:1200px;margin:0 auto;padding:8px 20px 34px;display:flex;flex-direction:column;gap:14px;}
@@ -450,6 +452,7 @@
       <a href="#map" data-goto="map">Map</a>
       <a href="#spotsTop" data-goto="spotsTop">Spots</a>
       <a href="#alertsPromo" data-goto="alertsPromo">Alerts</a>
+      <a href="#report" class="wl-nav-report" id="navReport">Report conditions</a>
     </nav>
     <button type="button" class="wl-ask-btn" id="headAsk" style="display:none;">💬 Chat with our AI wind expert</button>
   </div>
@@ -746,6 +749,7 @@ const { SPOTS, inSector, WEBCAMS } = await import(`./assets/spots.js?v=${ASSET_V
 // Wind dials shared with the Now page (Guillermo, Nov 29 2026: same stations
 // and style on both pages).
 const { dialsHtml, injectDialCss, tideCardsHtml, windPins, WIND_PIN_CSS, MAP_STATIONS, openStationChart } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
+const { openOsrForm } = await import(`./assets/osr.js?v=${ASSET_VERSION}`);
 // Tap a dial or a map pin: today's graph for that station (Dec 11 2026).
 function showStationChart(code) {
   if (typeof openStationChart !== "function") return; // an old cached dials.js
@@ -2214,6 +2218,14 @@ function renderFreshnessBadge() {
 }
 
 const pctOf = (x) => `${Math.round(x * 100)}%`;
+// "Report conditions" in the header (Dec 12 2026): the same quick on site
+// report pop up as the Now page (assets/osr.js). #report opens it too.
+function openReportConditions() {
+  openOsrForm({ spots: SPOTS, forecast: () => forecast, reportUrl: WORKER_URL });
+}
+document.getElementById("navReport")?.addEventListener("click", (e) => { e.preventDefault(); openReportConditions(); });
+if (location.hash === "#report") openReportConditions();
+
 // Any element with data-goto="id" scrolls to that section.
 document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-goto]");

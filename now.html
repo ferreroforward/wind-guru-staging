@@ -140,19 +140,6 @@
   <a href="./#map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Map</a>
   <a href="./#ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>AI expert</a>
 </nav>
-<div class="sheet" id="osrSheet"><div class="box">
-  <div class="hd"><b>📍 On site report</b><button class="x" type="button" data-close>✕</button></div>
-  <div style="font-size:11.5px;color:var(--muted)">What is the wind doing where you are? It shows here for other riders and helps tune the forecast.</div>
-  <div class="lab">Spot</div><div class="chips" id="fSpot"></div>
-  <div class="lab">When</div><div class="chips" id="fWhen"></div>
-  <div class="lab">Wind (knots)</div><div class="chips big" id="fSpeed"></div>
-  <div class="lab">Gusts (knots, optional)</div><div class="chips big" id="fGust"></div>
-  <div class="lab">From (optional)</div><div class="chips" id="fDir"></div>
-  <div class="lab">Water (optional)</div><div class="chips" id="fWaves"></div>
-  <div style="margin-top:12px"><button class="btn" id="fSend" type="button" style="width:100%;padding:12px">Send report</button></div>
-  <div class="msg" id="fMsg"></div>
-</div></div>
-
 <div class="sheet" id="repSheet"><div class="box">
   <div class="hd"><b>Recent on site reports</b><button class="x" type="button" data-close>✕</button></div>
   <div id="repList"></div>
@@ -167,6 +154,7 @@ const LOADED_VERSION = await fetch("data/version.json", { cache: "no-store" })
 const ASSET_VERSION = LOADED_VERSION ?? String(Math.floor(Date.now() / 600000));
 const { SPOTS, WEBCAMS, inSector } = await import(`./assets/spots.js?v=${ASSET_VERSION}`);
 const { dialsHtml, injectDialCss, arc, tideCardsHtml, openStationChart } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
+const { openOsrForm } = await import(`./assets/osr.js?v=${ASSET_VERSION}`);
 injectDialCss();
 const { BC_TZ, probabilityInRange, isDaylightHour, daylightWindow, liveOutflowHours, currentPacificHourString } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
 
@@ -375,61 +363,18 @@ async function loadReports() {
   renderOsr();
 }
 
-// The quick form: big buttons, knots only (Guillermo, Nov 12 2026).
-const form = { spot: null, when: 0, speed: null, gust: null, dir: null, waves: null };
-function chips(el, items, key, fmt = (x) => x) {
-  el.innerHTML = items.map(v => `<button type="button" class="chip${form[key] === v ? " on" : ""}" data-v="${esc(String(v))}">${esc(fmt(v))}</button>`).join("");
-  el.querySelectorAll(".chip").forEach((b, i) => b.onclick = () => { form[key] = form[key] === items[i] && key !== "spot" && key !== "when" ? null : items[i]; buildForm(); });
-}
-const OSR_SPOTS = SPOTS.filter(s => s.id !== "garry-point");
-function buildForm() {
-  chips($("fSpot"), OSR_SPOTS.map(s => s.id), "spot", spotName);
-  chips($("fWhen"), [0, 30, 60, 120], "when", (m) => m === 0 ? "Now" : m < 60 ? `${m} min ago` : `${m / 60}h ago`);
-  chips($("fSpeed"), [0, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 35], "speed", (k) => k === 0 ? "calm" : k === 35 ? "35+" : k);
-  chips($("fGust"), [10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 35, 40], "gust", (k) => k === 40 ? "40+" : k);
-  chips($("fDir"), DIRS8, "dir");
-  chips($("fWaves"), ["flat", "chop", "waves", "good swell"], "waves");
-  $("fSend").disabled = !form.spot || form.speed == null;
-}
+// The quick form lives in assets/osr.js (Dec 12 2026) so the full page
+// shows the very same pop up.
 function openForm() {
-  if (!form.spot) {
+  openOsrForm({
+    spots: SPOTS, forecast, reportUrl: REPORT_URL,
     // Start on the best spot, if there is one.
-    form.spot = $("best").querySelector(".sp[data-spot]")?.dataset.spot || null;
-  }
-  form.when = 0; form.speed = null; form.gust = null; form.dir = null; form.waves = null;
-  $("fMsg").textContent = "";
-  buildForm();
-  $("osrSheet").classList.add("open");
-}
-async function sendReport() {
-  const at = Date.now() - form.when * 60000;
-  const date = bcDate(at), time = bcHM(at);
-  const sd = forecast?.spots?.find(s => s.id === form.spot);
-  const h = sd?.hours?.find(x => x.time === currentPacificHourString(new Date(at)));
-  const body = {
-    spot: form.spot, date, time,
-    forecast_speed: h?.speed_kt != null ? Math.round(h.speed_kt * 10) / 10 : "", // not rounded to a whole knot: a 0.4kt forecast must not become 0 (skipped by calibration)
-    forecast_dir: h?.direction_label || null,
-    actual_speed: form.speed,
-    actual_gust: form.gust != null && form.gust > form.speed ? form.gust : null,
-    wind_dir: form.dir, wave_size: form.waves,
-  };
-  $("fSend").disabled = true; $("fMsg").textContent = "Sending…";
-  try {
-    const r = await fetch(REPORT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error(String(r.status));
-    $("fMsg").innerHTML = "✅ Thanks! Your report is in.";
+    spot: $("best").querySelector(".sp[data-spot]")?.dataset.spot || null,
     // Show it straight away; the list refreshes from GitHub within a couple of minutes.
-    reports = { reports: [{ spot: body.spot, date, time, speed: body.actual_speed, gust: body.actual_gust, dir: body.wind_dir, waves: body.wave_size, posted_at: new Date().toISOString() }, ...(reports?.reports || [])] };
-    renderOsr();
-    setTimeout(() => $("osrSheet").classList.remove("open"), 1200);
-  } catch {
-    $("fMsg").textContent = "Couldn't send it right now. Please try again in a minute.";
-    $("fSend").disabled = false;
-  }
+    onSent: (r) => { reports = { reports: [r, ...(reports?.reports || [])] }; renderOsr(); },
+  });
 }
 $("osrBtn").onclick = openForm;
-$("fSend").onclick = sendReport;
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest(".sheet").classList.remove("open"));
 document.querySelectorAll(".sheet").forEach(s => s.onclick = (e) => { if (e.target === s) s.classList.remove("open"); });
 
