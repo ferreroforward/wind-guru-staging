@@ -21,9 +21,19 @@ const VALID_SPOTS = [
   "erwin-park", "dundarave-pier", "ambleside", "cates-park",
 ];
 
+// The site's own addresses (Dec 12 2026: windlocal.ca), always allowed on
+// top of ALLOWED_ORIGIN (which may be a comma separated list). Replies name
+// the asking page's address when it's one of these.
+const SITE_ORIGINS = ["https://ferreroforward.github.io", "https://windlocal.ca", "https://www.windlocal.ca"];
+function originAllowed(env, origin) {
+  if (!origin) return false;
+  const list = String(env.ALLOWED_ORIGIN || "").split(",").map(x => x.trim()).filter(Boolean);
+  return SITE_ORIGINS.includes(origin) || list.includes(origin);
+}
+
 function corsHeaders(env) {
   return {
-    "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "https://ferreroforward.github.io",
+    "Access-Control-Allow-Origin": String(env.ALLOWED_ORIGIN || "https://ferreroforward.github.io").split(",")[0].trim(),
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
   };
@@ -95,6 +105,18 @@ function isNum(v, min, max) {
 export default {
   _test: { parseReport },
   async fetch(request, env, ctx) {
+    const res = await handleFetch(request, env, ctx);
+    const origin = request.headers.get("Origin");
+    if (!originAllowed(env, origin) || res.headers.get("Access-Control-Allow-Origin") === origin) return res;
+    const h = new Headers(res.headers);
+    h.set("Access-Control-Allow-Origin", origin);
+    h.append("Vary", "Origin");
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+  },
+};
+
+async function handleFetch(request, env, ctx) {
+  {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(env) });
     }
@@ -207,5 +229,5 @@ export default {
 
     const issue = await ghRes.json();
     return jsonResponse({ ok: true, issue_number: issue.number }, 200, env);
-  },
-};
+  }
+}

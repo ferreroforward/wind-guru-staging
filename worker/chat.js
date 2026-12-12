@@ -44,6 +44,16 @@ const DEFAULTS = {
   DAILY_GLOBAL_LIMIT: 300,  // all visitors together, per day
   ALLOWED_ORIGIN: "https://ferreroforward.github.io",
 };
+// The site's own addresses (Dec 12 2026: windlocal.ca). Always allowed, on
+// top of ALLOWED_ORIGIN (which may be a comma separated list). Every reply
+// names the asking page's address when it's one of these, so the chat, the
+// dials and the day graphs work from github.io and windlocal.ca alike.
+const SITE_ORIGINS = ["https://ferreroforward.github.io", "https://windlocal.ca", "https://www.windlocal.ca"];
+function originAllowed(env, origin) {
+  if (!origin) return false;
+  const list = String(cfg(env, "ALLOWED_ORIGIN") || "").split(",").map(x => x.trim()).filter(Boolean);
+  return SITE_ORIGINS.includes(origin) || list.includes(origin);
+}
 // Sonnet 5.5 thinks before answering by default, and that thinking counts
 // against max_tokens (billed as output). 700 cut the first live answer off
 // mid sentence (Oct 20). Medium effort is the documented starting point for
@@ -1250,6 +1260,17 @@ export default {
     }).catch((e) => console.error("alerts", e)));
   },
   async fetch(request, env, ctx) {
+    const res = await handleFetch(request, env, ctx);
+    const origin = request.headers.get("Origin");
+    if (!originAllowed(env, origin) || res.headers.get("Access-Control-Allow-Origin") === origin) return res;
+    const h = new Headers(res.headers);
+    h.set("Access-Control-Allow-Origin", origin);
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+  },
+};
+
+async function handleFetch(request, env, ctx) {
+  {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(env) });
     const path = new URL(request.url).pathname.replace(/\/+$/, "");
     if (path === "/admin" && request.method === "GET") return adminPage(request, env);
@@ -1263,7 +1284,7 @@ export default {
     }
     if (request.method !== "POST") return json({ error: "POST only" }, 405, env);
     const origin = request.headers.get("Origin");
-    if (origin && origin !== cfg(env, "ALLOWED_ORIGIN")) return json({ error: "Not allowed" }, 403, env);
+    if (origin && !originAllowed(env, origin)) return json({ error: "Not allowed" }, 403, env);
     if (!env.ANTHROPIC_API_KEY || !env.CHAT_KV) return json({ error: "WindLocal AI is not set up yet.", code: "setup" }, 503, env);
 
     let body;
@@ -1357,5 +1378,5 @@ export default {
       env.CHAT_KV.put(`log:${id}`, JSON.stringify({ t: new Date().toISOString(), conv: convId, turn: Math.ceil(messages.length / 2), q: question, a: answer, report, site: site.includes("staging") ? "staging" : "production" }), { expirationTtl: KEEP_DAYS * 86400 }),
     ]));
     return json({ answer: answer || "Sorry, I don't have an answer for that.", id, report, remaining_today: dailyLimit - vCount - 1 }, 200, env);
-  },
-};
+  }
+}

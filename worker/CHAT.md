@@ -31,7 +31,7 @@ When the Anthropic limit is reached, every call fails until the 1st of next mont
 - 300 questions a day for everyone together.
 - Questions up to 500 characters, the last 6 turns of the conversation only.
 - Only answers wind, weather, tides, spots and the site; never says a spot is safe; never recommends Steveston or Squamish on an outflow.
-- Requests are only accepted from ferreroforward.github.io.
+- Requests are only accepted from the site's own addresses: ferreroforward.github.io, windlocal.ca and www.windlocal.ca (plus anything in ALLOWED_ORIGIN, comma separated).
 - Questions and answers are kept in KV for 90 days with a random conversation id from the page (no IP address, no name), and so is any feedback (thumbs up or down, comment). The notice and the disclaimer say so.
 
 ## Feedback page
