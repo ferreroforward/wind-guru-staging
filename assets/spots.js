@@ -347,7 +347,7 @@ export const SPOTS = [
     // Westminster. Pleasure craft and sailing vessels must be under
     // mechanical power there; non motorized craft keep clear of the channel
     // and stay near shore; no loitering. Kiteboards: daylight only.
-    caution_note: "Not recommended by Wind Guru. Port rules: wind powered craft are not allowed in the Fraser River shipping channel or within 61m of it (traffic control zone, Sand Heads to New Westminster), so stay close to shore and clear of the channel, and give way to commercial boat traffic.",
+    caution_note: "Not recommended by WindLocal. Port rules: wind powered craft are not allowed in the Fraser River shipping channel or within 61m of it (traffic control zone, Sand Heads to New Westminster), so stay close to shore and clear of the channel, and give way to commercial boat traffic.",
     // Widened to take in NNW: Guillermo's best ever session here (Sep 25
     // 2026) was in NNW 21 gusting 26 at Sand Heads. W, NW and SW remain the
     // core directions (see current_note).

@@ -3,14 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Wind Guru Now</title>
+<title>WindLocal Now</title>
 <meta name="description" content="Wind, tides, Howe Sound pressure and the best spot right now, on one phone screen.">
-<meta name="theme-color" content="#f4f6fb">
+<meta name="theme-color" content="#0B2A3C">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Wind Guru Now">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%AC%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-title" content="WindLocal Now">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 104'%3E%3Cpath d='M42 100 C42 100 6 62 6 40 a36 36 0 0 1 72 0 C78 62 42 100 42 100 Z' fill='%230E7C86'/%3E%3Cpath d='M22 32 h30 a8 8 0 1 0 -8 -8' fill='none' stroke='white' stroke-width='8' stroke-linecap='round'/%3E%3Cpath d='M18 46 h40 a8 8 0 1 1 -8 8' fill='none' stroke='%23F28C38' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-  /* Wind Guru Now (Nov 12 2026, Guillermo's sketch): the important things
+  /* WindLocal Now (Nov 12 2026, Guillermo's sketch): the important things
      at a glance on one phone screen. Same colours as index.html. */
   :root{--bg:#f4f6fb;--panel:#fff;--panel2:#eef1f8;--border:#dbe1ee;--text:#1b2438;--muted:#5c6685;--accent:#2f7fe0;--green:#189863;--green-bg:#e4f7ee;--yellow:#b3790e;--yellow-bg:#fbf0da;--red:#c93b56;--out:#2f6fd6;--in:#e0782f}
   *{box-sizing:border-box}
@@ -70,26 +73,63 @@
   .msg{font-size:12px;margin-top:8px}
   .rep{border-top:1px solid var(--border);padding:7px 0;font-size:12.5px}
   .rep .m{color:var(--muted);font-size:11px}
+  /* ---------- WindLocal look (Guillermo, Dec 12 2026) ---------- */
+  :root{--bg:#F4F7F6;--panel:#fff;--panel2:#EEF3F4;--border:#DCE4E8;--text:#0B2A3C;--muted:#4F6573;--accent:#0E7C86;--navy:#0B2A3C;--orange:#F28C38;--hf:"Space Grotesk",Inter,-apple-system,sans-serif}
+  html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  .nh{background:var(--navy);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 14px 50px}
+  .nh .in{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+  .nh .bar{display:flex;align-items:center;gap:8px}
+  .nh .brand{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font:700 20px var(--hf)}
+  .nh .brand .o{color:var(--orange)}
+  .nh .bar a.full{margin-left:auto;color:#F5B27A;font-weight:600;font-size:14px;text-decoration:none;padding:8px 0}
+  .nh .t{color:#B9CCD6;font-size:13px}
+  .nh h1{margin:0;font:700 24px/1.15 var(--hf);letter-spacing:-0.01em}
+  .wrap{margin-top:-38px;gap:12px;padding:0 10px calc(84px + env(safe-area-inset-bottom))}
+  .card{border:1px solid #E3EAEE;border-radius:16px;padding:12px;box-shadow:0 4px 16px rgba(11,42,60,0.07)}
+  .h{font-size:12px;color:var(--muted)}
+  .best .sp{font:700 21px var(--hf)}
+  .hr .kt{font-family:var(--hf)}
+  .press .v{font-family:var(--hf)}
+  .btn{background:var(--orange);color:var(--navy);border-radius:999px;padding:11px 16px}
+  .coffee .btn{background:#F5C451;color:var(--navy)}
+  .chip.on{background:var(--accent);border-color:var(--accent)}
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:#fff;border-top:1px solid #E3EAEE;display:flex;justify-content:space-around;padding:6px 0 calc(8px + env(safe-area-inset-bottom))}
+  .tabbar a{color:var(--muted);text-decoration:none;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;min-height:44px;justify-content:center}
+  .tabbar a.on{color:var(--accent);font-weight:600}
+  .tabbar svg{width:22px;height:22px}
+  .pbest{grid-template-columns:1fr}
+  .press svg{max-width:150px}
 </style>
 </head>
 <body>
+<header class="nh"><div class="in">
+  <div class="bar"><a class="brand" href="./"><svg width="22" height="28" viewBox="0 0 84 104" aria-hidden="true"><path d="M42 100 C42 100 6 62 6 40 a36 36 0 0 1 72 0 C78 62 42 100 42 100 Z" fill="#0E7C86"/><path d="M22 32 h30 a8 8 0 1 0 -8 -8" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/><path d="M18 46 h40 a8 8 0 1 1 -8 8" fill="none" stroke="#F28C38" stroke-width="8" stroke-linecap="round"/></svg><span>Wind<span class="o">Local</span></span></a><a class="full" href="./">Full forecast ›</a></div>
+  <div class="t" id="clock"></div>
+  <h1 id="nowHead">Wind now</h1>
+</div></header>
 <div class="wrap" id="app">
-  <div class="top"><div><b>🌬️ Wind Guru · Now</b> <span class="t" id="clock"></span></div><a href="./">Full forecast ›</a></div>
-  <div class="card"><div class="h"><span>Gusts now (kt)</span><span>▲▼ vs 1 hour ago</span></div><div class="dials" id="dials"></div></div>
+  <div class="card best" id="best"></div>
+  <div class="card"><div class="h"><span>Gusts now (kt) · tap for today's graph</span><span>▲▼ vs 1 hour ago</span></div><div class="dials" id="dials"></div></div>
   <div class="tcards" id="tides"></div>
-  <div class="row pbest"><div class="card press" id="press"></div><div class="card best" id="best"></div></div>
+  <div class="card press" id="press"></div>
   <div class="card osr"><button class="btn" id="osrBtn" type="button">📍 Report<br>OSR</button><div class="l" id="osrLatest">Loading on site reports…</div></div>
   <div class="card take" id="take" style="display:none"></div>
   <div class="card take" id="ecfc" style="display:none"></div>
   <div class="card" id="camCard" style="display:none"><div class="h"><span>📷 Webcams</span><span>tap for live</span></div><div class="cams" id="cams"></div></div>
   <div class="card coffee">
-    <div class="s">Wind Guru is free and always will be. If it saved you a wasted trip, you're welcome to</div>
+    <div class="s">WindLocal is free and always will be. If it saved you a wasted trip, you're welcome to</div>
     <a class="btn" href="https://buy.stripe.com/00wfZg2P27G82ry10k1wY00" target="_blank" rel="noopener">☕ Buy me a coffee</a>
     <div class="s">Card, Apple Pay or Google Pay, no account needed · or <a href="https://paypal.me/ferreroforward" target="_blank" rel="noopener">PayPal</a></div>
   </div>
   <div class="foot">Live readings from Environment Canada, Jericho Sailing Centre and the Squamish terminal sensor. Forecasts can be wrong and conditions change fast: you ride at your own risk. <a href="./#disclaimerFull">Disclaimer</a></div>
 </div>
 
+<nav class="tabbar" aria-label="Pages">
+  <a class="on" href="now.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3"/><path d="M3 15h15a3 3 0 1 1-3 3"/></svg>Now</a>
+  <a href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Forecast</a>
+  <a href="./#map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Map</a>
+  <a href="./#ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>Ask AI</a>
+</nav>
 <div class="sheet" id="osrSheet"><div class="box">
   <div class="hd"><b>📍 On site report</b><button class="x" type="button" data-close>✕</button></div>
   <div style="font-size:11.5px;color:var(--muted)">What is the wind doing where you are? It shows here for other riders and helps tune the forecast.</div>
@@ -230,6 +270,8 @@ function sideText(sp, h) {
   const sec = sd.sectors.find(x => inSector(h.direction_deg, x.dir));
   return sec ? sec.text : sd.otherText;
 }
+// WindLocal header line (Dec 12 2026), from the best spot card.
+function setHead(t) { const el = $("nowHead"); if (el) el.textContent = t; }
 function renderBest() {
   const box = $("best");
   if (!forecast?.spots) { box.innerHTML = `<div class="h"><span>Best spot 12kt+</span></div><div class="none">Loading the forecast…</div>`; return; }
@@ -261,15 +303,18 @@ function renderBest() {
   const head = `<div class="h"><span>Best spot 12kt+</span><span>${fromLight ? "from first light" : "next 3 hours"}</span></div>`;
   if (!any) {
     const light = daylightWindow(bcDate(Date.now() + 86400000), 49.28, -123.12);
+    setHead("After dark: check back in the morning");
     box.innerHTML = head + `<div class="sp">After dark</div><div class="none">Tomorrow's riding hours start at ${light?.firstLabel || "first light"}. Check back in the morning, or see tomorrow on the full forecast.</div>`;
     return;
   }
   if (!best || best.probability < MIN_LIST_PROBABILITY) {
     const w = windiest ? `<div class="none" style="margin-top:6px">Windiest: <b>${esc(spotName(windiest.sd.id))}</b>, ${esc(windiest.h.direction_label || "")} ${Math.round(windiest.h.speed_kt)}kt at ${clock(windiest.h.time.slice(11, 16))}</div>` : "";
+    setHead(`Nothing at 12kt+ ${fromLight ? "from first light" : "in the next 3 hours"}`);
     box.innerHTML = head + `<div class="sp">Nothing at 12kt+</div><div class="none">No spot has good odds of 12kt or more ${fromLight ? "in the first hours after first light" : "in the next 3 hours"}.</div>${w}`;
     return;
   }
   const { sd, sp, win, hour } = best;
+  setHead(`${fromLight ? "Best from first light" : "Best now"}: ${spotName(sd.id)}`);
   const bits = [sideText(sp, hour) || hour.direction_label].filter(Boolean);
   // Colours as the full page's hour strip (65%+ green, 35%+ yellow).
   const cls = (pc) => pc >= 65 ? "g" : pc >= 35 ? "y" : "n0";
