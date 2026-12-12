@@ -412,6 +412,10 @@
   footer{font-size:0.86rem;}
   .wl-select{display:none;width:100%;appearance:none;-webkit-appearance:none;background:#12384F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23DCE8EE' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center;color:#fff;border:1px solid #3B5F74;border-radius:999px;padding:11px 36px 11px 15px;font:600 15px Inter,sans-serif;cursor:pointer;}
   .wl-select option{color:#0B2A3C;background:#fff;}
+  /* The day pick is orange, like the active day tab on a computer */
+  #daySelect{background-color:var(--orange);border-color:var(--orange);color:var(--navy);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230B2A3C' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");}
+  /* No "Updated … ago" badge in the header (Dec 12 2026, Guillermo) */
+  .wl-hero #metaRow{display:none !important;}
   @media (max-width:899px){.wl-tide .tcards{grid-template-columns:1fr 1fr;}}
   @media (max-width:600px){
     .wl-ask-btn{display:none;}
@@ -448,7 +452,7 @@
     <h1 id="heroHeadline">Where to ride today</h1>
   <div class="controls">
     <div class="control-group">
-      <label>Quick picks</label>
+      <label>Pick wind strength</label>
       <div class="presets" id="presets">
         <button data-lo="8" aria-pressed="false">8+ Light</button>
         <button data-lo="12" class="active" aria-pressed="true">12+ Sweet spot</button>
@@ -458,12 +462,12 @@
       </div>
       <!-- Phones (Dec 12 2026): drop downs instead of the pill rows. They
            press the same buttons, so everything else works as before. -->
-      <select class="wl-select" id="rangeSelect" aria-label="Wind range"></select>
+      <select class="wl-select" id="rangeSelect" aria-label="Pick wind strength"></select>
     </div>
     <div class="control-group">
-      <label>Day</label>
+      <label>Pick a day</label>
       <div class="day-tabs" id="dayTabs"></div>
-      <select class="wl-select" id="daySelect" aria-label="Day"></select>
+      <select class="wl-select" id="daySelect" aria-label="Pick a day"></select>
     </div>
   </div>
   <div class="meta-row" id="metaRow">
@@ -897,7 +901,8 @@ function syncPickerSelects() {
   const rs = document.getElementById("rangeSelect"), ds = document.getElementById("daySelect");
   if (rs) {
     const btns = [...presetsEl.querySelectorAll("button")];
-    rs.innerHTML = btns.map((b, i) => `<option value="${i}"${b.classList.contains("active") ? " selected" : ""}>${b.textContent.trim()}</option>`).join("");
+    // "8+ Light" reads "8 knots+ Light" in the drop down (Dec 12 2026)
+    rs.innerHTML = btns.map((b, i) => `<option value="${i}"${b.classList.contains("active") ? " selected" : ""}>${b.textContent.trim().replace(/^(\d+)\+/, "$1 knots+")}</option>`).join("");
   }
   if (ds) {
     const btns = [...dayTabsEl.querySelectorAll("button")];
