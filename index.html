@@ -57,6 +57,17 @@
   .windiest-eyebrow{font-size:0.78rem;font-weight:700;letter-spacing:0.05em;color:var(--accent);text-transform:uppercase;margin-bottom:6px;}
   .windiest-body{font-size:1.2rem;font-weight:600;color:var(--text);}
   .windiest-body .sub{display:block;font-size:0.88rem;font-weight:400;color:var(--muted);margin-top:5px;line-height:1.4;}
+  /* Top picks (Dec 12 2026): up to four ranked cards, best first. */
+  .top-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:4px;}
+  .top-pick{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 12px 11px;cursor:pointer;text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column;justify-content:flex-start;width:100%;}
+  .top-pick:hover{border-color:var(--accent);}
+  .top-pick .tp-head{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+  .top-pick .tp-rank{font-weight:800;font-size:0.95rem;color:var(--accent);}
+  .top-pick .tp-odds{margin-left:auto;font-weight:700;font-size:0.9rem;padding:2px 8px;border-radius:999px;min-width:0;}
+  .top-pick .tp-name{font-weight:700;font-size:1.05rem;line-height:1.25;}
+  .top-pick .tp-line{font-size:0.9rem;color:var(--muted);margin-top:3px;line-height:1.35;}
+  .top-pick .tp-line b{color:var(--text);font-weight:600;}
+  @media (max-width:600px){.top-picks{grid-template-columns:1fr 1fr;gap:8px;}.top-pick{padding:9px 10px;}.top-pick .tp-name{font-size:0.98rem;}}
   .daily-take-card{background:var(--panel);border:1px solid var(--border);border-left:4px solid var(--accent);box-shadow:var(--shadow);border-radius:14px;padding:16px 20px;margin:16px 0;}
   .daily-take-eyebrow{font-size:0.78rem;font-weight:700;letter-spacing:0.05em;color:var(--accent);text-transform:uppercase;margin-bottom:8px;}
   .daily-take-when{font-size:0.8rem;color:var(--muted);margin:-4px 0 8px;}
@@ -317,7 +328,7 @@
   </div>
 
   <div class="windiest-card" id="windiestCard" style="display:none;">
-    <div class="windiest-eyebrow">💨 Windiest good bet, <span id="windiestWhen"></span></div>
+    <div class="windiest-eyebrow">💨 Top spots for your range, <span id="windiestWhen"></span></div>
     <div class="windiest-body" id="windiestBody"></div>
   </div>
   <!-- Ask box near the top (Oct 2026): opens the Wind Guru AI panel and sends
@@ -540,7 +551,7 @@
     <br><br>
     <b>Learned from a year of station data.</b> For Steveston, Tsawwassen, Erwin Park and Porteau (through Pam Rocks), the number comes from a blend of the best models fitted to a full year of Environment Canada station readings, which fixes each model's local habits.
     <br><br>
-    <b>Only the good options are listed below.</b> The card at the top always calls out the single windiest good-conditions hour across every spot, no matter which quick pick is selected; the lists below only include spots with a decent shot at your chosen range, to keep the page short — every spot is still shown on the map above regardless of odds.
+    <b>Only the good options are listed below.</b> The cards at the top show up to four spots with the best odds for your range, best first; tap one to jump to its hours. The lists below only include spots with a decent shot at your chosen range, to keep the page short — every spot is still shown on the map above regardless of odds.
     <br><br>
     <b>Guillermo's take.</b> When it shows up, that's my own read on a specific day — not part of the model, just what I think based on my own research. It only appears for days I've actually commented on.
     <br><br>
@@ -861,24 +872,56 @@ function renderWindiestCard() {
   const dayLbl = dateStr ? labelForDate(dateStr, selectedDayIndex) : "today";
   whenEl.textContent = dayLbl === "Today" ? "today" : dayLbl;
 
-  const w = windiestGoodBetForDay();
+  // Top picks (Guillermo, Dec 12 2026): the best spots for the picked range,
+  // ranked by odds like the Best bets list, one card each, up to four. Only
+  // spots at MIN_LIST_PROBABILITY or more; with none, the message instead.
+  // Sorted by the odds shown on each card, so #1 always has the highest
+  // number (the Best bets list below also weighs model agreement).
+  const picks = rankedSpotsForDay().filter(r => r.probability >= MIN_LIST_PROBABILITY && !r.hour.outflow_not_ridden && !r.spot.neverRecommend)
+    .sort((x, y) => (foilMode ? (y.hour.waves?.ft ?? 0) - (x.hour.waves?.ft ?? 0) : 0) || y.probability - x.probability || y.score - x.score).slice(0, 4);
   const eyebrow = document.querySelector("#windiestCard .windiest-eyebrow");
-  if (eyebrow && !eyebrow.dataset.wind) eyebrow.dataset.wind = eyebrow.firstChild.textContent;
-  if (eyebrow) eyebrow.firstChild.textContent = foilMode ? "🌊 Biggest waves, " : w ? eyebrow.dataset.wind : "💨 Wind for your range, ";
-  if (!w && foilMode) { card.style.display = "none"; return; }
+  if (eyebrow) eyebrow.firstChild.textContent = foilMode ? "🌊 Biggest waves, " : picks.length ? "💨 Top spots for your range, " : "💨 Wind for your range, ";
+  if (!picks.length && foilMode) { card.style.display = "none"; return; }
   card.style.display = "block";
-  if (!w) {
+  if (!picks.length) {
     const day = dayLbl === "Today" ? "today" : dayLbl;
     body.innerHTML = `No windy spots ${day} for ${rangeLabel()}. Try ${minKt > 8 ? "a lighter range or " : ""}another day.`;
     return;
   }
-  if (foilMode) {
-    body.innerHTML = `<b>${w.spot.name}</b> · ${waveText(w.hour)} at ${w.hour.time.slice(11,16)} · ${windInfo(w.hour)}`;
-    return;
-  }
-  const gustText = w.hour.gust_kt != null ? `, gusting ${Math.round(w.hour.gust_kt)}` : "";
-  const gustyTag = w.hour.gusty ? ` <span class="gusty-tag" title="Strong upper-level wind riding over solid surface wind — expect a choppier, more gust-prone day than the average speed alone suggests.">💨 GUSTY</span>` : "";
-  body.innerHTML = `<b>${w.spot.name}</b> · ${Math.round(w.hour.speed_kt)}kt${gustText} ${w.hour.direction_label ?? ""} at ${w.hour.time.slice(11,16)}${gustyTag}`;
+  body.innerHTML = `<div class="top-picks">${picks.map((r, i) => topPickHtml(r, i)).join("")}</div>`;
+  body.querySelectorAll(".top-pick").forEach(b => b.addEventListener("click", () => {
+    const el = document.querySelector(`.spot-card[data-spot="${b.dataset.spot}"]`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+}
+// One top pick: the run of good hours around the spot's best hour (odds at
+// MIN_LIST_PROBABILITY or more and a working direction), the wind over that
+// run, and the best hour's odds. Foil assist: waves instead of odds.
+// Short names for the cards, the same as the Now page uses.
+const TOP_PICK_NAMES = { "squamish-spit": "Squamish", "porteau-cove": "Porteau", "jericho-spanish-banks": "Jericho", "boundary-bay": "Boundary Bay", "white-rock-east": "White Rock East", "crescent-beach": "Crescent Beach", "tsawwassen-south": "Tsawwassen causeway", "erwin-park": "Erwin Park", "dundarave-pier": "Dundarave", "ambleside": "Ambleside", "cates-park": "Cates Park" };
+function topPickHtml(r, i) {
+  const hours = hoursForSelectedDay(r.spotData);
+  const good = (h) => hourOdds(h).probability >= MIN_LIST_PROBABILITY && (foilMode || (h.favorable_direction !== false && !h.outflow_not_ridden));
+  let a = hours.indexOf(r.hour), b = a;
+  if (a < 0) { a = b = 0; }
+  while (a > 0 && good(hours[a - 1])) a--;
+  while (b < hours.length - 1 && good(hours[b + 1])) b++;
+  const run = a <= b && hours[a] ? hours.slice(a, b + 1) : [r.hour];
+  const hr = (h) => hourLabel(Number(h.time.slice(11, 13)));
+  const when = run.length > 1 ? `${hr(run[0])} to ${hr(run[run.length - 1])}` : hr(run[0]);
+  const kts = run.map(h => h.speed_kt).filter(v => v != null).map(Math.round);
+  const gusts = run.map(h => h.gust_kt).filter(v => v != null).map(Math.round);
+  const lo = Math.min(...kts), hi = Math.max(...kts);
+  const wind = kts.length ? `${lo === hi ? lo : `${lo} to ${hi}`}kt ${r.hour.direction_label ?? ""}${gusts.length ? `, gusts ${Math.max(...gusts)}` : ""}` : "wind n/a";
+  const port = /port rules/i.test(r.spot.caution_note || "") ? ` <span class="offshore-tag" title="${r.spot.caution_note}">⚠️ PORT RULES</span>` : "";
+  const badge = foilMode ? `${r.hour.waves?.ft ?? "–"}ft` : `${r.probability}%`;
+  const second = foilMode ? `<b>${waveText(r.hour)}</b> · ${windInfo(r.hour)}` : `<b>${wind}</b>`;
+  return `<button type="button" class="top-pick" data-spot="${r.spot.id}" title="Show ${r.spot.name}'s hours">
+    <div class="tp-head"><span class="tp-rank">#${i + 1}</span><span class="tp-odds bet-badge ${tierClass(r.probability)}">${badge}</span></div>
+    <div class="tp-name">${TOP_PICK_NAMES[r.spot.id] || r.spot.name}</div>
+    <div class="tp-line">${when}</div>
+    <div class="tp-line">${second}${port}</div>
+  </button>`;
 }
 
 // "Possible epic day": a spot's rider verified epic setup (epicSignature in
@@ -994,7 +1037,7 @@ function renderBestBets() {
       <div class="bet-info">
         <div class="name">${r.spot.name} <span style="color:var(--muted);font-weight:400;font-size:0.8rem;">· ${r.spot.region}</span></div>
         ${foilMode ? `<div class="detail">${r.hour.time.slice(11,16)} · ${waveText(r.hour)}${r.hour.waves?.side ? ` · ${r.hour.waves.side}` : ""} · ${windInfo(r.hour)}${r.hour.speed_kt >= VERY_WINDY_KT ? `<span class="gusty-tag">💨 VERY WINDY</span>` : ""}${/port rules/i.test(r.spot.caution_note || "") ? `<span class="offshore-tag" title="${r.spot.caution_note}">⚠️ PORT RULES</span>` : ""}</div>` : `<div class="detail">${r.hour.time.slice(11,16)} · ${r.hour.speed_kt != null ? Math.round(r.hour.speed_kt) : "–"}${gustText}kt ${r.hour.direction_label ?? ""} · <span title="Beaufort force ${beaufort(r.hour.speed_kt)?.force ?? ""} (Environment Canada wind scale)">${windTerm(r.hour.speed_kt)}</span>${gustyTag}${offshoreTag}${/port rules/i.test(r.spot.caution_note || "") ? `<span class="offshore-tag" title="${r.spot.caution_note}">⚠️ PORT RULES</span>` : ""}</div>`}
-        ${r.windiestOnly ? `<div class="detail" style="color:var(--muted);">${foilMode ? "Biggest waves today, the spot named at the top. Under about 2ft." : `Windiest option today, the one named at the top. Under ${MIN_LIST_PROBABILITY}% odds for ${rangeLabel()}.`}</div>` : ""}
+        ${r.windiestOnly ? `<div class="detail" style="color:var(--muted);">${foilMode ? "Biggest waves today. Under about 2ft." : `Windiest option today. Under ${MIN_LIST_PROBABILITY}% odds for ${rangeLabel()}.`}</div>` : ""}
       </div>
     `;
     bestBetsEl.appendChild(div);
