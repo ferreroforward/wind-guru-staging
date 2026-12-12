@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T16:35:41.356Z",
+  "generated_at": "2026-12-12T17:30:13.093Z",
   "min_samples": 2,
   "min_rider_reports": 5,
   "min_rider_days": 2,
@@ -25,12 +25,20 @@
     },
     "porteau-cove": {
       "general": {
-        "sample_size": 11,
+        "sample_size": 12,
         "rider_reports": 0,
-        "live_checks": 11,
-        "avg_ratio": 1.92,
-        "multiplier": 1.42,
-        "note": "Based on 11 total data points (0 rider reports, 11 live-station checks): actual wind averaged 192% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 11 data points so far -- the raw ratio would be 192%, softened to a 142% multiplier until more reports come in."
+        "live_checks": 12,
+        "avg_ratio": 2.05,
+        "multiplier": 1.43,
+        "note": "Based on 12 total data points (0 rider reports, 12 live-station checks): actual wind averaged 205% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 12 data points so far -- the raw ratio would be 205%, softened to a 143% multiplier until more reports come in."
+      },
+      "calm": {
+        "sample_size": 4,
+        "rider_reports": 0,
+        "live_checks": 4,
+        "avg_ratio": 3.89,
+        "multiplier": 1.33,
+        "note": "Based on 4 calm data points (0 rider reports, 4 live-station checks): actual wind averaged 389% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 4 data points so far -- the raw ratio would be 389%, softened to a 133% multiplier until more reports come in."
       },
       "outflow": {
         "sample_size": 4,
@@ -47,14 +55,6 @@
         "avg_ratio": 1.43,
         "multiplier": 1.33,
         "note": "Based on 4 synoptic data points (0 rider reports, 4 live-station checks): actual wind averaged 143% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 4 data points so far -- the raw ratio would be 143%, softened to a 133% multiplier until more reports come in."
-      },
-      "calm": {
-        "sample_size": 3,
-        "rider_reports": 0,
-        "live_checks": 3,
-        "avg_ratio": 3.79,
-        "multiplier": 1.3,
-        "note": "Based on 3 calm data points (0 rider reports, 3 live-station checks): actual wind averaged 379% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 3 data points so far -- the raw ratio would be 379%, softened to a 130% multiplier until more reports come in."
       }
     },
     "garry-point": {
