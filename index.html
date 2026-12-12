@@ -346,8 +346,11 @@
   .wl-hero .presets{background:#12384F;border-radius:999px;padding:4px;gap:2px;}
   .wl-hero .presets button{background:transparent;border:0;color:#DCE8EE;border-radius:999px;padding:9px 15px;}
   .wl-hero .presets button.active{background:#fff;color:var(--navy);}
-  .wl-hero .day-tabs button{background:transparent;border:1px solid #3B5F74;color:#DCE8EE;border-radius:999px;padding:8px 15px;}
-  .wl-hero .day-tabs button.active{background:var(--orange);border-color:var(--orange);color:var(--navy);}
+  /* Same track as the quick picks, so both rows line up (Dec 12 2026). */
+  .wl-hero .day-tabs{background:#12384F;border-radius:999px;padding:4px;gap:2px;}
+  .wl-hero .presets button,.wl-hero .day-tabs button{font-size:0.9rem;line-height:1.5;padding:9px 15px;border:0;}
+  .wl-hero .day-tabs button{background:transparent;color:#DCE8EE;border-radius:999px;}
+  .wl-hero .day-tabs button.active{background:var(--orange);color:var(--navy);}
   .wl-hero .meta-row{margin:0;}
   main{padding-top:6px;}
   h2.section{font-family:var(--head-font);font-size:22px;color:var(--text);text-transform:none;letter-spacing:-0.01em;margin:6px 0 12px;}
@@ -408,9 +411,10 @@
     .wl-ask-btn{display:none;}
     .wl-bar{padding:14px 16px 4px;gap:8px 18px;}
     .wl-hero{padding:6px 16px 26px;}
-    .wl-hero .presets{background:transparent;padding:0;gap:6px;}
-    .wl-hero .presets button{border:1px solid #3B5F74;padding:8px 13px;}
+    .wl-hero .presets,.wl-hero .day-tabs{background:transparent;padding:0;gap:6px;}
+    .wl-hero .presets button,.wl-hero .day-tabs button{border:1px solid #3B5F74;padding:8px 13px;}
     .wl-hero .presets button.active{border-color:#fff;}
+    .wl-hero .day-tabs button.active{border-color:var(--orange);}
     .wl-card,.live-block,.windiest-card,.spot-card{padding:16px;}
   }
   #obsSection{background:var(--panel);border:1px solid #E3EAEE;border-radius:18px;box-shadow:var(--shadow);padding:18px 20px;margin:18px 0;}
