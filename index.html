@@ -429,7 +429,7 @@
       <a href="#spotsTop" data-goto="spotsTop">Spots</a>
       <a href="#alertsPromo" data-goto="alertsPromo">Alerts</a>
     </nav>
-    <button type="button" class="wl-ask-btn" id="headAsk" style="display:none;">Ask WindLocal AI</button>
+    <button type="button" class="wl-ask-btn" id="headAsk" style="display:none;">💬 Chat with our AI wind expert</button>
   </div>
   <div class="wl-hero">
     <div class="wl-date"><span id="heroDate"></span>Howe Sound, Vancouver and the Delta</div>
@@ -2512,7 +2512,8 @@ if (CHAT_URL) {
   // Top ask box: same chat, opened with the question already sent.
   const askCard = document.getElementById("askCard");
   const askInput = document.getElementById("askInput");
-  askCard.style.display = "";
+  // The ask box stays hidden since Dec 12 2026 (Guillermo: the header
+  // button does the job); its form still works if it is ever shown again.
   const askFromTop = (q) => {
     q = (q || "").trim();
     if (!q) { chatOpen(); return; }
@@ -2523,7 +2524,7 @@ if (CHAT_URL) {
   document.getElementById("askForm").addEventListener("submit", (e) => { e.preventDefault(); askFromTop(askInput.value); });
   document.getElementById("askChips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) askFromTop(b.textContent); });
   if ("IntersectionObserver" in window) {
-    new IntersectionObserver(([en]) => chatEls.fab.classList.toggle("tucked", en.isIntersecting)).observe(askCard);
+    new IntersectionObserver(([en]) => chatEls.fab.classList.toggle("tucked", en.isIntersecting)).observe(document.getElementById("headAsk") || askCard);
   }
   chatEls.fab.addEventListener("click", chatOpen);
   // Header button (WindLocal, Dec 12 2026) and the Now page's Ask AI tab,
@@ -2614,7 +2615,7 @@ if (CHAT_URL) {
 loadStatic();
 </script>
 <!-- WindLocal AI chat (Oct 2026). Shown only when CHAT_URL is set in the script below. -->
-<button type="button" class="chat-fab" id="chatFab" style="display:none;" aria-haspopup="dialog">💬 Ask WindLocal AI</button>
+<button type="button" class="chat-fab" id="chatFab" style="display:none;" aria-haspopup="dialog">💬 Chat with our AI wind expert</button>
 <div class="chat-panel" id="chatPanel" role="dialog" aria-label="WindLocal AI chat" style="display:none;">
   <div class="chat-head">
     <div><span class="t">WindLocal AI</span><span class="ai-tag">AI</span></div>
