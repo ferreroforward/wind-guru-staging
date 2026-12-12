@@ -1,5 +1,5 @@
 {
-  "version": "e7b60d2",
-  "message": "WindLocal: new name, logo and look for both pages (dark header with the best spot line and the pickers, top spots with a chart of the day, wind dials with tides and the AI box beside them, map card, Howe Sound pressure next to the marine forecast, cards restyled, alerts card, Now page header, best spot first and a bottom tab bar); AI chat, alerts and knowledge renamed to WindLocal; every element and script kept",
-  "deployed_at": "2026-12-12T16:35:45Z"
+  "version": "39d64fe",
+  "message": "Now page: Howe Sound pressure card on the left with the two tide cards beside it; a 'Chat with our AI wind expert' card under the best spot; tab reads AI expert",
+  "deployed_at": "2026-12-12T16:56:00Z"
 }
