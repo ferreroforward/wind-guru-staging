@@ -414,8 +414,8 @@
   footer{font-size:0.86rem;}
   .wl-select{display:none;width:100%;appearance:none;-webkit-appearance:none;background:#12384F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23DCE8EE' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center;color:#fff;border:1px solid #3B5F74;border-radius:999px;padding:11px 36px 11px 15px;font:600 15px Inter,sans-serif;cursor:pointer;}
   .wl-select option{color:#0B2A3C;background:#fff;}
-  /* The day pick is orange, like the active day tab on a computer */
-  #daySelect{background-color:var(--orange);border-color:var(--orange);color:var(--navy);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230B2A3C' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");}
+  /* The day pick is teal blue (Dec 12 2026: less orange in the header) */
+  #daySelect{background-color:var(--teal,#0E7C86);border-color:var(--teal,#0E7C86);color:#fff;}
   /* No "Updated … ago" badge in the header (Dec 12 2026, Guillermo) */
   .wl-hero #metaRow{display:none !important;}
   /* Two drop downs side by side at every screen size (Dec 12 2026,
@@ -454,10 +454,10 @@
       <a href="#alertsPromo" data-goto="alertsPromo">Alerts</a>
       <a href="#report" class="wl-nav-report" id="navReport">Report conditions</a>
     </nav>
-    <button type="button" class="wl-ask-btn" id="headAsk" style="display:none;">💬 Chat with our AI wind expert</button>
+    <button type="button" class="wl-ask-btn" id="headAsk" style="display:none;">Chat with our AI wind expert</button>
   </div>
   <div class="wl-hero">
-    <div class="wl-date"><span id="heroDate"></span>Howe Sound, Vancouver and the Delta</div>
+    <div class="wl-date"><span id="heroDate"></span>Metro Vancouver and Howe Sound area</div>
     <h1 id="heroHeadline">Where to ride today</h1>
   <div class="controls">
     <div class="control-group">
@@ -2685,7 +2685,7 @@ if (CHAT_URL) {
 loadStatic();
 </script>
 <!-- WindLocal AI chat (Oct 2026). Shown only when CHAT_URL is set in the script below. -->
-<button type="button" class="chat-fab" id="chatFab" style="display:none;" aria-haspopup="dialog">💬 Chat with our AI wind expert</button>
+<button type="button" class="chat-fab" id="chatFab" style="display:none;" aria-haspopup="dialog">Chat with our AI wind expert</button>
 <div class="chat-panel" id="chatPanel" role="dialog" aria-label="WindLocal AI chat" style="display:none;">
   <div class="chat-head">
     <div><span class="t">WindLocal AI</span><span class="ai-tag">AI</span></div>
