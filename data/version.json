@@ -1,5 +1,5 @@
 {
-  "version": "39d64fe",
-  "message": "Now page: Howe Sound pressure card on the left with the two tide cards beside it; a 'Chat with our AI wind expert' card under the best spot; tab reads AI expert",
-  "deployed_at": "2026-12-12T16:56:00Z"
+  "version": "3098a38",
+  "message": "Header link 'Report conditions' (orange) opens the same on site report pop up as the Now page; the pop up now lives in assets/osr.js for both pages",
+  "deployed_at": "2026-12-12T17:29:58Z"
 }
