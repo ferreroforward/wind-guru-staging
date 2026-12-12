@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-11T22:02:37.311Z",
+  "updated_at": "2026-12-12T16:35:41.447Z",
   "entries": [
     {
       "spot": "boundary-bay",
@@ -443,6 +443,19 @@
       "station": "White Rock, BC",
       "reasoning": "Forecast showed calm/mixed and live wind came in lighter still — models were on the right track, just a bit high.",
       "checked_at": "2026-08-15T03:05:00.396Z"
+    },
+    {
+      "spot": "porteau-cove",
+      "time": "2026-12-12T09:00",
+      "forecasted": 4.5,
+      "actual": 21,
+      "ratio": 4.2,
+      "source": "live-station",
+      "station": "Pam Rocks (Howe Sound entrance)",
+      "regime": "calm",
+      "mismatch": true,
+      "reasoning": "Forecast showed calm/mixed but live wind is running well above that — likely an unmodeled local effect or a synoptic push none of the current signals caught.",
+      "checked_at": "2026-12-12T16:35:41.447Z"
     },
     {
       "spot": "porteau-cove",
@@ -952,19 +965,6 @@
       "checked_at": "2026-09-13T04:05:24.195Z"
     },
     {
-      "spot": "porteau-cove",
-      "time": "2026-09-12T15:00",
-      "forecasted": 8,
-      "actual": 2.9,
-      "ratio": 0.3625,
-      "source": "live-station",
-      "station": "Pam Rocks (Howe Sound entrance)",
-      "regime": "thermal",
-      "mismatch": true,
-      "reasoning": "Forecast called a thermal that came in weaker than shown — possible early suppression (heat, high cloud) or the gradient not fully developing. MSLP had already flagged this hour as uncertain. This hour already had the Squamish field calibration applied. This hour already had a rider-feedback adjustment applied.",
-      "checked_at": "2026-09-12T22:08:20.402Z"
-    },
-    {
       "spot": "white-rock-east",
       "time": "2026-11-04T08:00",
       "forecasted": 3.3,
@@ -1093,6 +1093,19 @@
       "mismatch": true,
       "reasoning": "Synoptic regime, but the magnitude missed — model agreement was 56%, so spread between models likely explains some of the gap.",
       "checked_at": "2026-08-28T02:19:42.599Z"
+    },
+    {
+      "spot": "garry-point",
+      "time": "2026-12-12T09:00",
+      "forecasted": 6.9,
+      "actual": 8.9,
+      "ratio": 1.289855072463768,
+      "source": "live-station",
+      "station": "Sand Heads",
+      "regime": "mixed",
+      "mismatch": true,
+      "reasoning": "Forecast showed calm/mixed but live wind is running well above that — likely an unmodeled local effect or a synoptic push none of the current signals caught.",
+      "checked_at": "2026-12-12T16:35:41.447Z"
     },
     {
       "spot": "garry-point",
@@ -1600,19 +1613,6 @@
       "mismatch": true,
       "reasoning": "Synoptic regime, but the magnitude missed — model agreement was 29%, so spread between models likely explains some of the gap. This hour already had a rider-feedback adjustment applied.",
       "checked_at": "2026-09-08T12:17:40.460Z"
-    },
-    {
-      "spot": "garry-point",
-      "time": "2026-09-07T05:00",
-      "forecasted": 11.8,
-      "actual": 15,
-      "ratio": 1.271186440677966,
-      "source": "live-station",
-      "station": "Sand Heads",
-      "regime": "synoptic",
-      "mismatch": true,
-      "reasoning": "Synoptic regime, but the magnitude missed — model agreement was 68%, so spread between models likely explains some of the gap. This hour already had a rider-feedback adjustment applied.",
-      "checked_at": "2026-09-07T12:17:13.968Z"
     },
     {
       "spot": "tsawwassen-south",
@@ -2211,6 +2211,19 @@
       "mismatch": true,
       "reasoning": "Forecast showed calm/mixed and live wind came in lighter still — models were on the right track, just a bit high.",
       "checked_at": "2026-08-29T20:09:05.755Z"
+    },
+    {
+      "spot": "jericho-spanish-banks",
+      "time": "2026-12-12T09:00",
+      "forecasted": 5.4,
+      "actual": 8,
+      "ratio": 1.4814814814814814,
+      "source": "live-station",
+      "station": "Jericho Sailing Centre",
+      "regime": "mixed",
+      "mismatch": true,
+      "reasoning": "Forecast showed calm/mixed but live wind is running well above that — likely an unmodeled local effect or a synoptic push none of the current signals caught. This hour already had a rider-feedback adjustment applied.",
+      "checked_at": "2026-12-12T16:35:41.447Z"
     },
     {
       "spot": "jericho-spanish-banks",

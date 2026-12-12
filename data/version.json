@@ -1,5 +1,5 @@
 {
-  "version": "e89ff93",
-  "message": "Tap a dial or a map pin for today's graph of that station (wind, gust, direction arrows, 12kt line): halibutbank.ca hourly history in the browser, the Squamish terminal through the chat worker's new GET /day, plus the newest live reading",
-  "deployed_at": "2026-12-11T22:02:34Z"
+  "version": "e7b60d2",
+  "message": "WindLocal: new name, logo and look for both pages (dark header with the best spot line and the pickers, top spots with a chart of the day, wind dials with tides and the AI box beside them, map card, Howe Sound pressure next to the marine forecast, cards restyled, alerts card, Now page header, best spot first and a bottom tab bar); AI chat, alerts and knowledge renamed to WindLocal; every element and script kept",
+  "deployed_at": "2026-12-12T16:35:45Z"
 }
