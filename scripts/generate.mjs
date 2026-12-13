@@ -860,7 +860,10 @@ async function getGradientStations() {
 // from wind-report handling for symmetry (state=open only, so retracting a
 // take is just closing its issue).
 const DAILY_TAKE_OWNER = "ferreroforward";
-const DAILY_TAKE_REPO = "wind-guru"; // kept in sync with apply-feedback.mjs's REPO
+// Production's repo on both branches on purpose (Dec 13 2026 review): the
+// daily take and weed reports are posted there, and staging shows the same
+// ones so it looks like the live site. Not a STAGING VALUE.
+const DAILY_TAKE_REPO = "wind-guru";
 const AUTHOR_USERNAME = "ferreroforward"; // Guillermo's own GitHub login -- NOT swapped between staging/production, it's the same account either way
 
 function extractIssueField(body, exactLabel) {
@@ -1304,7 +1307,6 @@ async function main() {
       lat: spot.lat,
       lon: spot.lon,
       sports: spot.sports,
-      level: spot.level,
       hours,
       live_check: liveCheck,
       tide_station: spot.tideStation?.name ?? null,

@@ -10,6 +10,7 @@
 // issue form. See README.md next to this file for how to deploy it.
 
 const OWNER = "ferreroforward";
+const REPORTS_PER_HOUR = 20;
 const REPO = "wind-guru-staging"; // STAGING VALUE
 
 // Keep this in sync with the `spot` dropdown in
@@ -83,12 +84,15 @@ async function listReports(request, env, ctx) {
   const key = new Request(new URL("/reports", request.url).toString());
   const hit = await cache.match(key);
   if (hit) return new Response(hit.body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60", ...corsHeaders(env) } });
-  const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/issues?labels=wind-report&state=all&sort=created&direction=desc&per_page=30`, {
+  // Open reports only, never ones labelled "test" (Dec 13 2026 review):
+  // closing an issue retires a report, the same as for calibration.
+  const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/issues?labels=wind-report&state=open&sort=created&direction=desc&per_page=30`, {
     headers: { "Authorization": `Bearer ${env.GITHUB_TOKEN}`, "Accept": "application/vnd.github+json", "User-Agent": "wind-guru-report-worker" },
   });
   if (!res.ok) return jsonResponse({ error: "Could not load reports" }, 502, env);
   const issues = await res.json();
-  const reports = (Array.isArray(issues) ? issues : []).filter((i) => !i.pull_request).map((i) => {
+  const isTest = (i) => (i.labels || []).some((l) => /^test$/i.test(typeof l === "string" ? l : l?.name || ""));
+  const reports = (Array.isArray(issues) ? issues : []).filter((i) => !i.pull_request && !isTest(i)).map((i) => {
     const r = parseReport(i.body);
     return r ? { ...r, posted_at: i.created_at } : null;
   }).filter(Boolean).slice(0, 25);
@@ -125,6 +129,12 @@ async function handleFetch(request, env, ctx) {
     }
     if (request.method !== "POST") {
       return jsonResponse({ error: "POST only" }, 405, env);
+    }
+
+    // Only the site's own pages may file reports (Dec 13 2026 review: any
+    // POST from anywhere used to become a public issue).
+    if (!originAllowed(env, request.headers.get("Origin"))) {
+      return jsonResponse({ error: "Not allowed" }, 403, env);
     }
 
     let data;
@@ -208,6 +218,25 @@ async function handleFetch(request, env, ctx) {
     ].join("\n");
 
     const title = `Wind report: ${spot} ${date}${time ? " " + time : ""}`;
+
+    // A hidden "website" field people never see: a bot that fills it gets a
+    // quiet ok and nothing is filed (Dec 13 2026 review).
+    if (typeof data?.website === "string" && data.website.trim()) {
+      return jsonResponse({ ok: true }, 200, env);
+    }
+    // At most REPORTS_PER_HOUR new reports an hour in all, so nobody can
+    // flood the site (each report also starts a forecast run).
+    try {
+      const since = new Date(Date.now() - 3600000).toISOString();
+      const recent = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/issues?labels=wind-report&state=all&since=${since}&per_page=100`, {
+        headers: { "Authorization": `Bearer ${env.GITHUB_TOKEN}`, "Accept": "application/vnd.github+json", "User-Agent": "wind-guru-report-worker" },
+      });
+      if (recent.ok) {
+        const list = await recent.json();
+        const n = (Array.isArray(list) ? list : []).filter((i) => !i.pull_request && Date.parse(i.created_at) >= Date.now() - 3600000).length;
+        if (n >= REPORTS_PER_HOUR) return jsonResponse({ error: "Lots of reports this hour. Please try again a bit later." }, 429, env);
+      }
+    } catch { /* can't check: let it through */ }
 
     const ghRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/issues`, {
       method: "POST",

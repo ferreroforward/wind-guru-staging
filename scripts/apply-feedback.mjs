@@ -292,7 +292,7 @@ async function main() {
     accuracyPoints.push({ forecasted, actual });
   }
   for (const [spot, pts] of Object.entries(bySpotRider)) {
-    const days = new Set(pts.map((p) => new Date(p.date).toLocaleDateString("en-CA", { timeZone: "America/Vancouver" }))).size;
+    const days = new Set(pts.map((p) => new Date(p.date).toLocaleDateString("en-CA", { timeZone: "Etc/GMT+7" }))).size;
     if (pts.length >= MIN_RIDER_REPORTS && days >= MIN_RIDER_DAYS) {
       (bySpotGeneral[spot] ||= []).push(...pts);
     } else {

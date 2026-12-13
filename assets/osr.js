@@ -33,6 +33,10 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<":
 // Short names so the buttons fit a phone. Steveston is never offered.
 export const OSR_SHORT = { "squamish-spit": "Squamish", "porteau-cove": "Porteau", "jericho-spanish-banks": "Jericho", "boundary-bay": "Boundary Bay", "white-rock-east": "White Rock", "crescent-beach": "Crescent Beach", "tsawwassen-south": "Tsawwassen causeway", "erwin-park": "Erwin Park", "dundarave-pier": "Dundarave", "ambleside": "Ambleside", "cates-park": "Cates Park" };
 const DIRS8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+// Offered only when the form opens from that spot's own hour (Dec 13 2026
+// review): Steveston is never suggested, but a rider can report on it.
+const LOCKED_ONLY = { "garry-point": "Steveston" };
+const spotLabel = (id) => OSR_SHORT[id] || LOCKED_ONLY[id] || id;
 
 const CSS = `
 .osrx{position:fixed;inset:0;background:rgba(11,42,60,.5);display:none;align-items:flex-end;justify-content:center;z-index:3000}
@@ -142,8 +146,8 @@ function chips(key, items, fmt = (x) => x) {
 }
 
 function build() {
-  const ids = (ctx.spots || []).map(s => s.id).filter(id => OSR_SHORT[id]);
-  chips("spot", ids, (id) => OSR_SHORT[id]);
+  const ids = (ctx.spots || []).map(s => s.id).filter(id => OSR_SHORT[id] || (ctx.lockSpot && id === ctx.spot && LOCKED_ONLY[id]));
+  chips("spot", ids, spotLabel);
   const hourLabel = (ms) => { const [H, M] = bcHM(ms).split(":").map(Number); return `${((H + 11) % 12) + 1}${M ? ":" + String(M).padStart(2, "0") : ""}${H < 12 ? "am" : "pm"}`; };
   const whenItems = [0, 30, 60, 120];
   if (ctx.atOk) whenItems.push("at");
@@ -163,7 +167,7 @@ export function openOsrForm(options) {
   ensure();
   // No spot is picked for the rider: only a tapped hour (its own spot) or
   // the phone's location within 4 km picks one (Dec 13 2026).
-  form.spot = ctx.spot && OSR_SHORT[ctx.spot] ? ctx.spot : null;
+  form.spot = ctx.spot && (OSR_SHORT[ctx.spot] || (ctx.lockSpot && LOCKED_ONLY[ctx.spot])) ? ctx.spot : null;
   form.when = 0; form.speed = null; form.gust = null; form.dir = null; form.waves = null; form.weeds = null;
   // A tapped hour from earlier today becomes its own "When" choice, picked.
   const now = Date.now();

@@ -67,7 +67,6 @@ export const SPOTS = [
     lat: 49.682811, lon: -123.172443,
     marineZone: "howe_sound",
     sports: ["wingfoil", "kite", "windsurf"],
-    level: "advanced",
     favorable_deg: [[150, 260]], // S–SW thermal inflow
     // Per Guillermo (Oct 2026): riders don't use the Spit on an outflow, so
     // any wind with north in it is never recommended here. The hours still
@@ -137,7 +136,6 @@ export const SPOTS = [
     lat: 49.560074, lon: -123.239163,
     marineZone: "howe_sound",
     sports: ["windsurf", "wingfoil"],
-    level: "intermediate",
     favorable_deg: [[300, 40], [135, 260]], // N outflow, or S–SE–SW inflow/gradient wind
     pressureGradientAware: true,
     pamRocksAware: true, // SW-inflow-projection thermal nowcast on the current hour — see rules.js
@@ -263,7 +261,6 @@ export const SPOTS = [
     // See tide_note: low tide means a long walk to the water here.
     tideStation: { code: "07795", id: "5cebf1de3d0f4a073c4bb94c", name: "Point Atkinson" },
     sports: ["windsurf", "wingfoil", "kite"],
-    level: "beginner-friendly",
     // Broadened from the old [230,320] westerly-thermal-only sector to
     // fully include NW (per local knowledge below, strong NW/W synoptic
     // wind — not just the afternoon sea breeze — produces the best waves
@@ -335,7 +332,6 @@ export const SPOTS = [
     sports: ["kite", "windsurf", "wingfoil"],
     // Per Guillermo (Oct 2026): super advanced, never for beginners. Shown
     // on the card as a warning (caution_note, index.html cautionLine).
-    level: "expert",
     // Shown but never recommended (Guillermo, Oct 10 2026, after local rider
     // feedback and the port rules): never a best bet, windiest pick, epic
     // headline or evening report pick; its card, map dot and forecast stay
@@ -443,7 +439,6 @@ export const SPOTS = [
     marineZone: "strait_of_georgia_south",
     marineAnchorFactor: 0.8,
     sports: ["kite", "wingfoil", "windsurf"],
-    level: "beginner-friendly",
     // SE is best; E, S and NE also work (NE tends to be cold). SW, NW and N
     // are offshore here and not recommended (also very gusty) — so the
     // favorable arc runs NE through S, explicitly excluding the SW–N range.
@@ -483,7 +478,6 @@ export const SPOTS = [
     marineZone: "strait_of_georgia_south",
     marineAnchorFactor: 0.8,
     sports: ["kite", "wingfoil", "windsurf"],
-    level: "beginner-friendly",
     // Good on E/SE/S, excellent on SW/W — one continuous arc from E through
     // W covers all of it (the engine doesn't grade "good" vs "excellent",
     // see direction_note for that texture). Oct 22 2026, per Guillermo: a
@@ -531,7 +525,6 @@ export const SPOTS = [
     marineZone: "strait_of_georgia_south",
     marineAnchorFactor: 0.8,
     sports: ["kite", "wingfoil", "windsurf"],
-    level: "beginner-friendly",
     // Same wind pattern as Tsawwassen Ferry Terminal per local knowledge: W
     // best when strong, SW also works well, N can work as long as it doesn't
     // carry much East in it (i.e. due N, not NE).
@@ -580,7 +573,6 @@ export const SPOTS = [
     sports: ["kite", "wingfoil", "windsurf"],
     // Advanced, per Guillermo (Oct 2026): even when it's onshore, the
     // consequences for a beginner are high if things go wrong, kiting most.
-    level: "advanced",
     // The causeway runs east to west and is ridden on both sides (Guillermo,
     // Oct 2026). South side (the usual one): S and SW are onshore and can be
     // great; SE works but is gusty; W is side shore on both sides. North side:
@@ -644,7 +636,6 @@ export const SPOTS = [
     region: "West Vancouver",
     lat: 49.338035, lon: -123.238878,
     sports: ["windsurf", "wingfoil", "kite"],
-    level: "intermediate",
     // East through just past Southeast is the primary, locally-confirmed
     // pattern (and the only sector the Point Atkinson offset relationship
     // below is validated for). A second sector added from a chat data point
@@ -757,7 +748,6 @@ export const SPOTS = [
     marineZone: "strait_of_georgia_south",
     marineAnchorFactor: 0.8,
     sports: ["windsurf", "wingfoil", "kite"],
-    level: "intermediate",
     // Same westerly sector as Ambleside next door — see direction_note for
     // the W-vs-NW nuance neither favorable_deg nor the engine's binary
     // favorable check can represent on its own.
@@ -798,7 +788,6 @@ export const SPOTS = [
     marineZone: "strait_of_georgia_south",
     marineAnchorFactor: 0.8,
     sports: ["windsurf", "wingfoil"],
-    level: "intermediate",
     // Port rules (Boaters' Handbook, Oct 2026): non motorized craft,
     // including sailboats and boards, are prohibited in the First Narrows
     // traffic control zone (TCZ-1), which starts just off Ambleside: its
@@ -854,7 +843,6 @@ export const SPOTS = [
     // No marineZone either: the EC Strait of Georgia forecast doesn't
     // describe the wind this far up Burrard Inlet.
     sports: ["wingfoil", "windsurf"],
-    level: "intermediate",
     // Port rules (Boaters' Handbook, Oct 2026): non motorized craft are
     // prohibited in the Second Narrows traffic control zone (TCZ-2), whose
     // east edge is a line north from Berry Point, about 2km west of the

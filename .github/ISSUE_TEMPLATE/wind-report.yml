@@ -47,7 +47,7 @@ body:
     id: forecasted_speed
     attributes:
       label: Forecasted speed (kt)
-      description: The speed number Wind Guru showed for this spot/time
+      description: The speed number WindLocal showed for this spot and time
       placeholder: "e.g. 18"
     validations:
       required: true

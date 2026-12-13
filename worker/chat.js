@@ -269,10 +269,13 @@ function obsText(byCode, swob = {}) {
     }).join(", "));
   }
   // The two Squamish switches, worked out so the model does not have to.
+  // Paired by date and hour (Dec 13 2026 review): when one station's EC
+  // page lags an hour, its "14:00" row is yesterday's, not today's.
   const gap = (a, b, f) => {
-    const A = byCode[a] || [], B = byCode[b] || [];
-    return A.slice(0, OBS_HOURS).map((o) => {
-      const p = B.find((x) => x.time === o.time);
+    const nowMs = Date.now();
+    const A = ecDated((byCode[a] || []).slice(0, OBS_HOURS), nowMs), B = ecDated(byCode[b] || [], nowMs);
+    return Object.entries(A).sort((x, y) => y[1].at - x[1].at).map(([key, o]) => {
+      const p = B[key];
       // Signed with + and the minus sign (−), like the page (Oct 30 2026).
       if (!p || o[f] == null || p[f] == null) return null;
       const d = Math.round((o[f] - p[f]) * 10) / 10;
@@ -946,7 +949,8 @@ function validRules(list) {
       // An older single "dir" is still understood.
       const raw = Array.isArray(r.dirs) ? r.dirs : r.dir && r.dir !== "any" ? [r.dir] : [];
       const dirs = Object.keys(DIR_SECTORS).filter((d) => raw.includes(d));
-      if (raw.includes("north") || raw.includes("south")) dirs.push(raw.includes("north") ? "north" : "south");
+      if (raw.includes("north")) dirs.push("north");
+      if (raw.includes("south")) dirs.push("south");
       out.push({ type: "station", code: r.code, min, dir: dirs });
     } else if (r.type === "porteau" || r.type === "squamish") {
       out.push({ type: r.type });
@@ -1029,7 +1033,8 @@ async function alertsSubscribe(request, env, body) {
   const rKey = `ar:${now.date}:${visitor}`;
   const n = Number(await env.CHAT_KV.get(rKey)) || 0;
   if (n >= ALERT_SIGNUPS_PER_DAY) return json({ error: "That's enough sign ups for today, try again tomorrow.", code: "limit" }, 429, env);
-  const eDayKey = `ae:${now.date}:${(await sha256Hex(email)).slice(0, 24)}`;
+  // name+anything@ counts as the same address for the daily cap.
+  const eDayKey = `ae:${now.date}:${(await sha256Hex(email.replace(/\+[^@]*@/, "@"))).slice(0, 24)}`;
   const gKey = `ag:${now.date}`;
   const [ne, ng] = (await Promise.all([env.CHAT_KV.get(eDayKey), env.CHAT_KV.get(gKey)])).map((v) => Number(v) || 0);
   if (ne >= ALERT_CONFIRMS_PER_EMAIL) return json({ error: "We already sent a confirm email to that address today. Check your inbox and spam, or try again tomorrow.", code: "limit_email" }, 429, env);
@@ -1046,7 +1051,7 @@ async function alertsSubscribe(request, env, body) {
   const list = rules.map(ruleText);
   const site = env.SITE_URL || SITE_URL;
   const info = env.ALERT_SENDER_INFO || ALERT_SENDER_INFO;
-  const often = "You'll get at most one email per alert a day, only in daylight, and every email has a link to stop them.";
+  const often = "You'll get at most one email per alert a day. Live wind alerts only go out in daylight; the evening heads up comes around 7pm. Every email has a link to stop them.";
   const coffee = "WindLocal is free and run by one rider. Sending alerts, the live readings and the AI chat all cost money each month. If the alerts save you a wasted trip, please consider buying me a coffee: every dollar goes to running the site.";
   const ok = await sendEmail(env, email, "Confirm your WindLocal alerts",
     `Thanks for signing up! Tap this link to turn on your WindLocal alerts:\n${confirmUrl}\n\nYour alerts:\n${list.map((l) => "• " + l).join("\n")}\n\n${often}\n\n${coffee}\n☕ ${COFFEE_URL}\n\nIf you didn't ask for this, ignore this email and nothing will be sent.\n\n${info} · ${siteHost(site)}`,
@@ -1232,6 +1237,9 @@ async function runAlerts(env, nowMs = Date.now()) {
         for (const code of codes) {
           const x = stationHit(code, r.type === "porteau" ? 22 : r.min, r.type === "porteau" ? "north" : r.dir, latest, hist, nowMs);
           if (!x) continue;
+          // "All riding stations" never sends a Squamish outflow (north wind
+          // at the Squamish stations is not ridden; Dec 13 2026 review).
+          if (r.code === "all" && (code === "kiteloop" || code === "wsk") && hasNorth(x.dir)) continue;
           cands.push({
             key: codes.length > 1 ? `${base}:${code}` : base,
             what: `st:${code}`, // Porteau and a Pam Rocks alert share one line
@@ -1323,11 +1331,17 @@ async function handleFetch(request, env, ctx) {
     if (request.method !== "POST") return json({ error: "POST only" }, 405, env);
     const origin = request.headers.get("Origin");
     if (origin && !originAllowed(env, origin)) return json({ error: "Not allowed" }, 403, env);
+    // Alert sign ups come only from the site's pages, which always send an
+    // Origin (Dec 13 2026 review), and don't depend on the AI being set up.
+    if (path === "/alerts/subscribe") {
+      if (!originAllowed(env, origin)) return json({ error: "Not allowed" }, 403, env);
+      let b; try { b = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400, env); }
+      return alertsSubscribe(request, env, b);
+    }
     if (!env.ANTHROPIC_API_KEY || !env.CHAT_KV) return json({ error: "WindLocal AI is not set up yet.", code: "setup" }, 503, env);
 
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400, env); }
-    if (path === "/alerts/subscribe") return alertsSubscribe(request, env, body);
     if (path === "/feedback") return feedback(request, env, body);
     const messages = validMessages(body?.messages);
     if (!messages) return json({ error: "Please keep questions under 500 characters." , code: "invalid" }, 400, env);

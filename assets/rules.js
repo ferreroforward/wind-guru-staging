@@ -1675,11 +1675,30 @@ export function daylightWindow(dateStr, lat, lon) {
   return daylightCache.get(key);
 }
 // time: "YYYY-MM-DDTHH:00" Pacific (the forecast hour's own clock).
+// An hour is a riding hour when it starts in the light: at or after first
+// light and before last light (Dec 13 2026 review: "8am" showed when first
+// light was 8:22am; the rule is never a time in the dark).
 export function isDaylightHour(time, lat, lon) {
   const w = daylightWindow(time.slice(0, 10), lat, lon);
   const start = Number(time.slice(11, 13)) * 60;
-  const overlap = Math.min(start + 60, w.lastMin) - Math.max(start, w.firstMin);
-  return overlap >= 30;
+  return start >= w.firstMin && start < w.lastMin;
+}
+
+// Howe Sound flow from Vancouver minus Pemberton (hPa), shared by both pages
+// so they always agree (Dec 13 2026 review). Negative pushes air out of the
+// Sound (outflow), positive pulls it up the Sound (southerly inflow).
+export function howeFlowBand(g) {
+  if (g <= -3) return { cls: "out", flow: "out", short: "Outflow", words: "Pushing air out of the Sound: outflow" };
+  if (g < -1) return { cls: "lean", flow: "out", short: "Leaning to outflow", words: "Leaning to outflow" };
+  if (g <= 1) return { cls: "neutral", flow: "none", short: "Neutral", words: "Neutral" };
+  if (g < 2) return { cls: "lean", flow: "in", short: "Leaning to inflow", words: "Leaning to southerly inflow" };
+  return { cls: "in", flow: "in", short: "Inflow", words: "Pulling air up the Sound: southerly inflow" };
+}
+export function howeFlowTrend(g, c) {
+  if (c == null || Math.abs(c) < 0.5) return "steady";
+  if (g > 1) return c > 0 ? "building" : "easing";
+  if (g < -1) return c < 0 ? "building" : "easing";
+  return c > 0 ? "turning toward inflow" : "turning toward outflow";
 }
 
 export function flagEpicHours(spot, hours) {
@@ -1996,7 +2015,10 @@ export function applyOutflowHold(hourResult, spot, hold, holdKt, hoursAhead) {
   const r = pamRocksRuleEstimate(spot.pamRocksRule, holdKt, 0);
   if (!r || r.flow !== "outflow" || r.estimateKt <= (hourResult.speed_kt ?? 0)) return hourResult;
   const ratio = 1.25; // an established outflow gusts about a quarter over its average (Oct 29: 20 to 25 gusting 25 to 27)
-  const words = { rising: "rising", steady: "steady", falling: "falling" }[hold.trend];
+  // hold.trend is for Pemberton minus Vancouver; riders read Vancouver minus
+  // Pemberton (the page's sign rule), so the words and sign flip.
+  const words = { rising: "falling", steady: "steady", falling: "rising" }[hold.trend];
+  const vpChange = hold.changeHpa != null ? -hold.changeHpa : null;
   return {
     ...hourResult,
     speed_kt: Math.round(r.estimateKt * 10) / 10,
@@ -2005,7 +2027,7 @@ export function applyOutflowHold(hourResult, spot, hold, holdKt, hoursAhead) {
     favorable_direction: true,
     mos: hourResult.mos ? { ...hourResult.mos, station_kt: holdKt, flow: "outflow", threshold_kt: r.thresholdKt, works: r.works, curve: r.curve } : hourResult.mos,
     outflow_hold: { hours_ahead: hoursAhead, pam_rocks_now_kt: hold.nowKt, pam_rocks_kt: holdKt, trend: hold.trend, gap_hpa: hold.gapHpa, change_hpa: hold.changeHpa },
-    reason: `${hourResult.reason} Pam Rocks reads ${Math.round(hold.nowKt)}kt ${hold.dir} now, with the Pemberton minus Vancouver gap ${words}${hold.changeHpa != null ? ` (${hold.changeHpa > 0 ? "+" : ""}${hold.changeHpa} hPa in 3 hours)` : ""}, ${hoursAhead === 0 ? "so this hour follows the reading." : `so the outflow is held at about ${Math.round(holdKt)}kt here ${hoursAhead} hour${hoursAhead === 1 ? "" : "s"} ahead.`}`,
+    reason: `${hourResult.reason} Pam Rocks reads ${Math.round(hold.nowKt)}kt ${hold.dir} now, with Vancouver minus Pemberton ${words}${vpChange != null ? ` (${vpChange > 0 ? "+" : vpChange < 0 ? "\u2212" : ""}${Math.abs(vpChange)} hPa in 3 hours)` : ""}, ${hoursAhead === 0 ? "so this hour follows the reading." : `so the outflow is held at about ${Math.round(holdKt)}kt here ${hoursAhead} hour${hoursAhead === 1 ? "" : "s"} ahead.`}`,
   };
 }
 

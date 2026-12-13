@@ -131,7 +131,7 @@
     <a class="btn" href="https://buy.stripe.com/00wfZg2P27G82ry10k1wY00" target="_blank" rel="noopener">☕ Buy me a coffee</a>
     <div class="s">Card, Apple Pay or Google Pay, no account needed · or <a href="https://paypal.me/ferreroforward" target="_blank" rel="noopener">PayPal</a></div>
   </div>
-  <div class="foot">Live readings from Environment Canada, Jericho Sailing Centre and the Squamish terminal sensor. Forecasts can be wrong and conditions change fast: you ride at your own risk. <a href="./#disclaimerFull">Disclaimer</a></div>
+  <div class="foot">Live readings from Environment Canada, NOAA, the City of Surrey (via halibutbank.ca), Jericho Sailing Centre and the Squamish terminal sensor. Forecasts can be wrong and conditions change fast: you ride at your own risk. <a href="./#disclaimerFull">Disclaimer</a></div>
 </div>
 
 <nav class="tabbar" aria-label="Pages">
@@ -157,7 +157,7 @@ const { SPOTS, WEBCAMS, inSector } = await import(`./assets/spots.js?v=${ASSET_V
 const { dialsHtml, injectDialCss, arc, tideCardsHtml, openStationChart } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
 const { openOsrForm } = await import(`./assets/osr.js?v=${ASSET_VERSION}`);
 injectDialCss();
-const { BC_TZ, probabilityInRange, isDaylightHour, daylightWindow, liveOutflowHours, currentPacificHourString } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
+const { BC_TZ, probabilityInRange, isDaylightHour, daylightWindow, liveOutflowHours, currentPacificHourString, howeFlowBand, howeFlowTrend } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -226,13 +226,12 @@ function renderPressure() {
   const lo = -8, hi = 4;
   const a = (v) => Math.PI + Math.PI * (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo);
   const an = a(gap), nx = 60 + 36 * Math.cos(an), ny = 52 + 36 * Math.sin(an);
-  const flow = gap <= -0.5 ? "out" : gap >= 0.5 ? "in" : "none";
-  let word = flow === "out" ? "Outflow" : flow === "in" ? "Inflow" : "Neutral";
-  if (chg != null && flow !== "none") {
-    const stronger = flow === "out" ? chg <= -0.5 : chg >= 0.5;
-    const weaker = flow === "out" ? chg >= 0.5 : chg <= -0.5;
-    word += stronger ? " · building" : weaker ? " · easing" : " · steady";
-  }
+  // The same bands and trend words as the full page (rules.js; Dec 13 2026
+  // review: −0.6 hPa used to read Outflow here and Neutral there).
+  const band = typeof howeFlowBand === "function" ? howeFlowBand(gap) : { flow: gap <= -1 ? "out" : gap >= 1 ? "in" : "none", short: gap <= -1 ? "Outflow" : gap >= 1 ? "Inflow" : "Neutral" };
+  const flow = band.flow;
+  let word = band.short;
+  if (chg != null && typeof howeFlowTrend === "function") word += ` · ${howeFlowTrend(gap, chg)}`;
   const col = flow === "out" ? "var(--out)" : flow === "in" ? "var(--in)" : "var(--muted)";
   $("press").innerHTML = `<div class="h"><span>Howe Sound</span></div>`
     + `<svg viewBox="0 0 120 64"><path d="${arc(60, 52, 42, a(lo), a(0))}" stroke="#2f6fd6" stroke-width="9" fill="none"/><path d="${arc(60, 52, 42, a(0), a(hi))}" stroke="#e0782f" stroke-width="9" fill="none"/>`
@@ -440,7 +439,8 @@ async function checkForNewVersion() {
   try {
     const v = await fetch(`data/version.json?t=${Date.now()}`, { cache: "no-store" }).then(r => (r.ok ? r.json() : null));
     if (!v?.version || v.version === LOADED_VERSION) return;
-    if (document.querySelector(".sheet.open")) return; // try again next time
+    // Never while a pop up is open, the report form included (Dec 13 2026 review).
+    if (document.querySelector(".sheet.open, .osrx.open, .sc-back")) return; // try again next time
     location.reload();
   } catch { /* try again next time */ }
 }

@@ -416,8 +416,10 @@
   .wl-select option{color:#0B2A3C;background:#fff;}
   /* The day pick is teal blue (Dec 12 2026: less orange in the header) */
   #daySelect{background-color:var(--teal,#0E7C86);border-color:var(--teal,#0E7C86);color:#fff;}
-  /* No "Updated … ago" badge in the header (Dec 12 2026, Guillermo) */
-  .wl-hero #metaRow{display:none !important;}
+  /* The "Updated … ago" badge shows only when something is wrong: the
+     forecast over 14 hours old or a spot missing (renderFreshnessBadge;
+     Dec 13 2026 review). Hidden on a normal day. */
+  .wl-hero #metaRow{margin-top:12px;}
   /* Wind strength is a drop down; the days are one row of buttons, one tap
      each (Dec 13 2026, rider feedback). The day row never wraps: on a narrow
      phone it scrolls sideways. The hidden wind buttons are what the drop
@@ -648,74 +650,15 @@
     </div>
   </div>
 
-  <div class="report-modal-backdrop" id="reportModalBackdrop" style="display:none;">
-    <div class="report-modal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
-      <h3 id="reportModalTitle">Report actual conditions</h3>
-      <div class="report-modal-context" id="reportModalContext"></div>
-      <label class="report-field">Actual sustained wind (kt)
-        <input type="number" id="reportActualMin" min="0" max="80" step="1" inputmode="numeric" placeholder="e.g. 20">
-      </label>
-      <label class="report-field">Gust (kt) <span class="optional">optional</span>
-        <input type="number" id="reportActualGust" min="0" max="90" step="1" inputmode="numeric" placeholder="e.g. 25">
-      </label>
-      <!-- Wind direction (Oct 2026, Guillermo): matters most at direction
-           sensitive spots (Tsawwassen, Crescent Beach, Jericho, Squamish). -->
-      <label class="report-field">Wind direction <span class="optional">optional, where it blew from</span>
-        <select id="reportWindDir">
-          <option value="">Not sure</option>
-          <option value="N">N</option>
-          <option value="NNE">NNE</option>
-          <option value="NE">NE</option>
-          <option value="ENE">ENE</option>
-          <option value="E">E</option>
-          <option value="ESE">ESE</option>
-          <option value="SE">SE</option>
-          <option value="SSE">SSE</option>
-          <option value="S">S</option>
-          <option value="SSW">SSW</option>
-          <option value="SW">SW</option>
-          <option value="WSW">WSW</option>
-          <option value="W">W</option>
-          <option value="WNW">WNW</option>
-          <option value="NW">NW</option>
-          <option value="NNW">NNW</option>
-        </select>
-      </label>
-      <label class="report-field">Waves <span class="optional">optional, helps tune the swell forecast</span>
-        <select id="reportWaveSize">
-          <option value="">Not sure</option>
-          <option value="flat">Flat</option>
-          <option value="chop">Chop</option>
-          <option value="waves">Waves</option>
-          <option value="good swell">Good swell</option>
-        </select>
-      </label>
-      <label class="report-field">Weeds <span class="optional">optional, floating weed or eelgrass in the water</span>
-        <select id="reportWeeds">
-          <option value="">Not sure</option>
-          <option value="none">None</option>
-          <option value="some">Some</option>
-          <option value="lots">Lots</option>
-        </select>
-      </label>
-      <div class="report-modal-msg" id="reportModalMsg"></div>
-      <div class="report-modal-actions">
-        <button type="button" class="secondary" id="reportModalCancel">Cancel</button>
-        <button type="button" id="reportModalSubmit">Submit</button>
-      </div>
-    </div>
-  </div>
-
-
   <div class="about" style="margin-top:16px;">
     <b>Explore more</b>
     <div class="links-list" style="margin-top:8px;">
       <div><a href="https://squamishwindsports.com/conditions/wind/" target="_blank" rel="noopener">Squamish Windsports Society</a> — live Squamish Spit wind meter</div>
       <div><a href="https://wx.ikitesurf.com/spot/1436" target="_blank" rel="noopener">iKitesurf / Weatherflow</a> — subscription wind data for Squamish</div>
-      <div><a href="https://wtfbc.ca/swob.php" target="_blank" rel="noopener">Weather Talk For BC</a> — live surface conditions board across the region (see above)</div>
+      <div><a href="https://wtfbc.ca/swob.php" target="_blank" rel="noopener">Weather Talk For BC</a> — live surface conditions board across the region</div>
       <div><a href="https://wtfbc.ca/" target="_blank" rel="noopener">wtfbc.ca forums</a> — BC windsports community talk, reports and photos</div>
       <div><a href="https://igetwind.com/" target="_blank" rel="noopener">iGetwind</a> — wind/surf/tide forecasts and station data</div>
-      <div><a href="https://kiteloop.vercel.app/" target="_blank" rel="noopener">Kiteloop</a> — Squamish-focused pressure-gradient forecasting tool</div>
+      <div><a href="https://kiteloop.vercel.app/" target="_blank" rel="noopener">Kiteloop</a> — Squamish focused pressure gradient forecasting tool</div>
       <div><a href="https://squamish-wind.lovelyco.de/" target="_blank" rel="noopener">Squamish Wind</a> — another independent Squamish forecast worth comparing</div>
       <div><a href="https://www.westcoastwindsports.com/blogs/local-knowledge/forecasting-squamish-wind-with-jack-rieder" target="_blank" rel="noopener">West Coast Wind Sports</a> — Jack Rieder's Squamish forecasting field notes, the source for our thermal calibration</div>
       <div><a href="https://jsca.bc.ca/" target="_blank" rel="noopener">Jericho Sailing Centre Association</a></div>
@@ -760,7 +703,7 @@ const ASSET_VERSION = await fetch("data/version.json", { cache: "no-store" })
 const { SPOTS, inSector, WEBCAMS } = await import(`./assets/spots.js?v=${ASSET_VERSION}`);
 // Wind dials shared with the Now page (Guillermo, Nov 29 2026: same stations
 // and style on both pages).
-const { dialsHtml, injectDialCss, tideCardsHtml, windPins, WIND_PIN_CSS, MAP_STATIONS, openStationChart } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
+const { dialsHtml, injectDialCss, tideCardsHtml, tideUnit, windPins, WIND_PIN_CSS, MAP_STATIONS, openStationChart } = await import(`./assets/dials.js?v=${ASSET_VERSION}`);
 const { openOsrForm } = await import(`./assets/osr.js?v=${ASSET_VERSION}`);
 // Tap a dial or a map pin: today's graph for that station (Dec 11 2026).
 function showStationChart(code) {
@@ -771,7 +714,7 @@ document.getElementById("obsGrid")?.addEventListener("click", (e) => { const d =
 document.getElementById("obsGrid")?.addEventListener("keydown", (e) => { const d = e.target.closest(".dial[data-code]"); if (d && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); showStationChart(d.dataset.code); } });
 injectDialCss(`.obs-dials{background:transparent;border:0;box-shadow:none;border-radius:0;padding:0;}
   @media (min-width:760px){.obs-dials{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 6px;}}` + (WIND_PIN_CSS || ""));
-const { BC_TZ, probabilityInRange, buildForecastUrl, reshapeOpenMeteo, classifyHour, localHourAndMonth, referenceStationSpeeds, dropModels, buildMosUrl, reshapeMos, applyMos, currentPacificHourString, swellForHours, daylightWindow, isDaylightHour, liveOutflowHours } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
+const { BC_TZ, probabilityInRange, buildForecastUrl, reshapeOpenMeteo, classifyHour, localHourAndMonth, referenceStationSpeeds, dropModels, buildMosUrl, reshapeMos, applyMos, currentPacificHourString, swellForHours, daylightWindow, isDaylightHour, liveOutflowHours, howeFlowBand, howeFlowTrend } = await import(`./assets/rules.js?v=${ASSET_VERSION}`);
 
 let forecast = null; // loaded forecast.json shape
 let selectedDayIndex = 0;
@@ -960,6 +903,15 @@ function hoursForSelectedDay(spot) {
   // strips, best bets, the windiest pick and the map.
   return spot.hours.filter(h => h.time.slice(0, 10) === date && isDaylightHour(h.time, spot.lat, spot.lon));
 }
+// The hours still to come (Dec 13 2026 review: at 3:30pm the headline still
+// said "Best today: Porteau, 8am to 11am"). On today's tab that is this hour
+// on; other days keep all their hours. The picks, the headline and best
+// bets use these; the hour strips still show the whole day.
+function hoursAheadForSelectedDay(spot) {
+  const hours = hoursForSelectedDay(spot);
+  const nowKey = currentPacificHourString();
+  return hours.length && hours[0].time.slice(0, 10) === nowKey.slice(0, 10) ? hours.filter(h => h.time >= nowKey) : hours;
+}
 
 function tierClass(pct) {
   if (pct >= 65) return "lvl-green";
@@ -999,7 +951,7 @@ function windTerm(kt) {
 // spot never disappears entirely just because every hour happens to be
 // cross/offshore.
 function bestWindowForSpot(spot) {
-  const hours = hoursForSelectedDay(spot);
+  const hours = hoursAheadForSelectedDay(spot);
   let best = null, bestAny = null;
   if (foilMode && !hours.some(h => h.waves)) return null; // no wave data here (Squamish, Cates)
   for (const h of hours) {
@@ -1052,7 +1004,7 @@ function biggestWavesForDay() {
     if (sp.neverRecommend) continue;
     const spot = forecast.spots.find(s => s.id === sp.id);
     if (!spot) continue;
-    for (const h of hoursForSelectedDay(spot)) {
+    for (const h of hoursAheadForSelectedDay(spot)) {
       if (h.waves?.ft == null) continue;
       if (!best || h.waves.ft > best.hour.waves.ft) best = { spot: sp, hour: h };
     }
@@ -1070,7 +1022,7 @@ function windiestGoodBetForDay() {
     if (sp.neverRecommend) continue;
     const spot = forecast.spots.find(s => s.id === sp.id);
     if (!spot) continue;
-    for (const h of hoursForSelectedDay(spot)) {
+    for (const h of hoursAheadForSelectedDay(spot)) {
       if (h.favorable_direction === false || h.speed_kt == null) continue;
       const { confidence } = probabilityInRange(h, 0);
       if (confidence < CONFIDENCE_FLOOR) continue;
@@ -1108,7 +1060,11 @@ function renderWindiestCard() {
     if (picks.length) {
       const r = picks[0], when = topPickWhen(r);
       hero.textContent = `${foilMode ? "Biggest waves" : "Best"} ${dayWord}: ${TOP_PICK_NAMES[r.spot.id] || r.spot.name}, ${when}`;
-    } else hero.textContent = foilMode ? `No spot reaches about 2ft of waves ${dayWord}` : `No spot reaches ${rangeLabel()} ${dayWord}`;
+    } else {
+      // Later in the day the picks only look ahead, so say "for the rest of today".
+      const restWord = dayLbl === "Today" && Number(currentPacificHourString().slice(11, 13)) >= 12 ? "for the rest of today" : dayWord;
+      hero.textContent = foilMode ? `No spot reaches about 2ft of waves ${restWord}` : `No spot reaches ${rangeLabel()} ${restWord}`;
+    }
   }
   if (!picks.length && foilMode) { card.style.display = "none"; return; }
   card.style.display = "block";
@@ -1130,7 +1086,7 @@ function renderWindiestCard() {
 const TOP_PICK_NAMES = { "squamish-spit": "Squamish", "porteau-cove": "Porteau", "jericho-spanish-banks": "Jericho", "boundary-bay": "Boundary Bay", "white-rock-east": "White Rock East", "crescent-beach": "Crescent Beach", "tsawwassen-south": "Tsawwassen causeway", "erwin-park": "Erwin Park", "dundarave-pier": "Dundarave", "ambleside": "Ambleside", "cates-park": "Cates Park" };
 function topPickGood(h) { return hourOdds(h).probability >= MIN_LIST_PROBABILITY && (foilMode || (h.favorable_direction !== false && !h.outflow_not_ridden)); }
 function topPickRun(r) {
-  const hours = hoursForSelectedDay(r.spotData);
+  const hours = hoursAheadForSelectedDay(r.spotData);
   let a = hours.indexOf(r.hour), b = a;
   if (a < 0) { a = b = 0; }
   while (a > 0 && topPickGood(hours[a - 1])) a--;
@@ -1177,7 +1133,8 @@ function epicWindowsForDay(spotData) {
 function tideRangeText(w) {
   if (w.tide_start_m == null || w.tide_end_m == null) return w.tide_known ? "" : " (tide data unavailable, check the tide)";
   const trend = w.tide_end_m < w.tide_start_m ? "falling" : w.tide_end_m > w.tide_start_m ? "rising" : "steady";
-  return `, ${trend} tide ${w.tide_start_m.toFixed(1)}m to ${w.tide_end_m.toFixed(1)}m`;
+  const t = (m) => (tideUnit() === "m" ? `${m.toFixed(1)}m` : `${(m * 3.28084).toFixed(1)}ft`);
+  return `, ${trend} tide ${t(w.tide_start_m)} to ${t(w.tide_end_m)}`;
 }
 function renderEpicCard() {
   const card = document.getElementById("epicCard");
@@ -1296,128 +1253,16 @@ const GITHUB_REPO = "ferreroforward/wind-guru";
 // link below, which still works on its own.
 const WORKER_URL = "https://wind-guru-reports-staging.guillermo-ferrero.workers.dev"; // STAGING VALUE: staging reports go to wind-guru-staging
 
-// h is optional — falls back to today's date and an empty time if no
-// specific hour is available.
-function reportContext(spotId, h) {
-  const date = h ? h.time.slice(0, 10) : new Date().toLocaleDateString("en-CA", { timeZone: BC_TZ });
-  const time = h ? h.time.slice(11, 16) : "";
-  const forecast_speed = h && h.speed_kt != null ? h.speed_kt : "";
-  return { spot: spotId, date, time, forecast_speed };
-}
-
-// Fallback path if the Worker is unreachable or not yet deployed — opens
-// the original GitHub issue form, pre-filled the same way it always was.
-function reportUrl(spotId, h) {
-  const ctx = reportContext(spotId, h);
-  const params = new URLSearchParams({
-    template: "wind-report.yml",
-    spot: ctx.spot,
-    report_date: ctx.date,
-    report_time: ctx.time,
-    forecasted_speed: ctx.forecast_speed,
-  });
-  return `https://github.com/${GITHUB_REPO}/issues/new?${params.toString()}`;
-}
-
-// --- Report popup -------------------------------------------------------
-// Replaces the old "opens a GitHub issue form" link with a two-field
-// in-page popup. Submits to a small Cloudflare Worker (WORKER_URL above)
-// that creates the GitHub issue server-side — see worker/README.md — so
-// visitors never need a GitHub account or to leave the page. If the Worker
-// is unreachable (not deployed yet, or down), submitReport() below falls
-// back to the original GitHub link rather than just failing silently.
-const reportModalBackdrop = document.getElementById("reportModalBackdrop");
-const reportModalContext = document.getElementById("reportModalContext");
-const reportActualMin = document.getElementById("reportActualMin");
-const reportActualGust = document.getElementById("reportActualGust");
-const reportWaveSize = document.getElementById("reportWaveSize");
-const reportWindDir = document.getElementById("reportWindDir");
-const reportWeeds = document.getElementById("reportWeeds");
-const reportModalMsg = document.getElementById("reportModalMsg");
-const reportModalSubmit = document.getElementById("reportModalSubmit");
-const reportModalCancel = document.getElementById("reportModalCancel");
-let reportModalCtx = null;
-
-function openReportModal(ds) {
-  reportModalCtx = { spot: ds.spot, date: ds.date, time: ds.time, forecast_speed: ds.forecast, forecast_dir: ds.dir || null };
-  const whenText = ds.time ? `${ds.date} · ${ds.time}` : ds.date;
-  const forecastText = ds.forecast ? ` · forecast said ${ds.forecast}kt${ds.dir ? ` ${ds.dir}` : ""}` : "";
-  reportModalContext.textContent = `${ds.name} · ${whenText}${forecastText}`;
-  reportActualMin.value = "";
-  reportActualGust.value = "";
-  reportWaveSize.value = "";
-  reportWindDir.value = "";
-  reportWeeds.value = "";
-  reportModalMsg.textContent = "";
-  reportModalMsg.className = "report-modal-msg";
-  reportModalSubmit.disabled = false;
-  reportModalSubmit.textContent = "Submit";
-  reportModalBackdrop.style.display = "flex";
-  reportActualMin.focus();
-}
-function closeReportModal() { reportModalBackdrop.style.display = "none"; reportModalCtx = null; }
-
-reportModalCancel.addEventListener("click", closeReportModal);
-reportModalBackdrop.addEventListener("click", (e) => { if (e.target === reportModalBackdrop) closeReportModal(); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && reportModalBackdrop.style.display !== "none") closeReportModal(); });
-
-// Delegated on document (not bound per-button) so it keeps working for
-// spot cards and tooltips re-rendered after every quick-pick/day change.
-// Dec 13 2026 (Guillermo: easier with gloves on): the hour's "Report
-// actual conditions" opens the same tap to pick pop up as the header and
-// the Now page (assets/osr.js), starting on that spot and hour. The old
-// typed form below is kept only as a fallback for an old cached osr.js.
+// "Report actual conditions" on an hour (Dec 13 2026, Guillermo: easier
+// with gloves on) opens the same tap to pick pop up as the header and the
+// Now page (assets/osr.js), starting on that spot and hour. Delegated on
+// document so it keeps working for tooltips re-rendered on every change.
 document.addEventListener("click", (e) => {
   const btn = e.target.closest(".report-trigger");
   if (!btn) return;
   const ds = btn.dataset;
-  if (typeof openOsrForm === "function") {
-    openOsrForm({ spots: SPOTS, forecast: () => forecast, reportUrl: WORKER_URL, spot: ds.spot, lockSpot: true, at: ds.date && ds.time ? Date.parse(`${ds.date}T${ds.time}:00-07:00`) : NaN });
-  } else openReportModal(ds);
+  openOsrForm({ spots: SPOTS, forecast: () => forecast, reportUrl: WORKER_URL, spot: ds.spot, lockSpot: true, at: ds.date && ds.time ? Date.parse(`${ds.date}T${ds.time}:00-07:00`) : NaN });
 });
-
-async function submitReport() {
-  const actual = parseFloat(reportActualMin.value);
-  if (!isFinite(actual) || actual < 0 || actual > 80) {
-    reportModalMsg.textContent = "Enter the actual sustained wind speed in knots.";
-    reportModalMsg.className = "report-modal-msg error";
-    return;
-  }
-  const gustRaw = reportActualGust.value;
-  const gust = gustRaw === "" ? null : parseFloat(gustRaw);
-  if (gust != null && (!isFinite(gust) || gust < actual || gust > 90)) {
-    reportModalMsg.textContent = "Gust should be a number, and at least the sustained speed.";
-    reportModalMsg.className = "report-modal-msg error";
-    return;
-  }
-  reportModalSubmit.disabled = true;
-  reportModalSubmit.textContent = "Submitting…";
-  reportModalMsg.textContent = "";
-  reportModalMsg.className = "report-modal-msg";
-  try {
-    const res = await fetch(WORKER_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...reportModalCtx, actual_speed: actual, actual_gust: gust, wave_size: reportWaveSize.value || null, wind_dir: reportWindDir.value || null, weeds: reportWeeds.value || null }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    reportModalMsg.textContent = "Thanks — that's logged and feeds straight into the forecast.";
-    reportModalMsg.className = "report-modal-msg success";
-    reportModalSubmit.textContent = "Submitted ✓";
-    setTimeout(closeReportModal, 1400);
-  } catch (err) {
-    console.error("Report submit failed:", err);
-    const fallback = reportUrl(reportModalCtx.spot, {
-      time: `${reportModalCtx.date}T${reportModalCtx.time}`,
-      speed_kt: reportModalCtx.forecast_speed || null,
-    });
-    reportModalMsg.innerHTML = `Couldn't submit right now — <a href="${fallback}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">report on GitHub instead</a>.`;
-    reportModalMsg.className = "report-modal-msg error";
-    reportModalSubmit.disabled = false;
-    reportModalSubmit.textContent = "Submit";
-  }
-}
-reportModalSubmit.addEventListener("click", submitReport);
 
 const globalTip = document.getElementById("globalTip");
 
@@ -1442,7 +1287,7 @@ function showTip(cellEl, h, spotId) {
   // previously this reasoning was computed every run but never actually
   // shown anywhere in the UI.
   const summaryText = h.summary ? `<div style="margin-top:4px;opacity:0.85;font-weight:400;">${h.summary}</div>` : "";
-  const tideText = h.tide ? `<div style="margin-top:4px;opacity:0.85;font-weight:400;">Tide ${h.tide.level_m.toFixed(1)}m (${h.tide.level_ft}ft)${h.tide.trend ? `, ${h.tide.trend}` : ""}</div>` : "";
+  const tideText = h.tide ? `<div style="margin-top:4px;opacity:0.85;font-weight:400;">Tide ${tideUnit() === "m" ? `${h.tide.level_m.toFixed(2)}m` : `${h.tide.level_ft}ft`}${h.tide.trend ? `, ${h.tide.trend}` : ""}</div>` : "";
   const agreeText = h.models_agree ? `<div style="margin-top:4px;opacity:0.9;font-weight:400;">✓ ${h.model_count ?? ""} models agree within 15%: higher confidence</div>` : "";
   const m = h.mos;
   const mosText = h.mos_used && m ? `<div style="margin-top:4px;opacity:0.9;font-weight:400;">${m.flow !== undefined
@@ -1606,7 +1451,10 @@ function porteauOddsLineForDay(hours) {
   const out = hours.filter(h => h.mos?.flow === "outflow" && Array.isArray(h.mos.curve));
   if (!out.length) return "";
   const held = hours.find(h => h.outflow_hold);
-  const hold = held ? ` Pam Rocks ${Math.round(held.outflow_hold.pam_rocks_now_kt)}kt now, Pemberton minus Vancouver ${held.outflow_hold.trend}: the next hours are held near it.` : "";
+  // outflow_hold.trend is for Pemberton minus Vancouver; riders read
+  // Vancouver minus Pemberton (Dec 13 2026 review), so the word flips.
+  const vpTrend = held ? { rising: "falling", falling: "rising", steady: "steady" }[held.outflow_hold.trend] || held.outflow_hold.trend : "";
+  const hold = held ? ` Pam Rocks ${Math.round(held.outflow_hold.pam_rocks_now_kt)}kt now, Vancouver minus Pemberton ${vpTrend}: the next hours are held near it.` : "";
   return `<div class="tide-line">⬇️ Outflow: the % is the chance Pam Rocks reaches 22kt, where Porteau works.${hold}</div>`;
 }
 
@@ -1753,19 +1601,9 @@ function howeSeries() {
   const fcNow = fc[L.t] ?? null;
   return { obs, withGap, L, change, fc, fcNow, ahead: fcNow != null && L.gap - fcNow >= 1 };
 }
-function howeBand(g) {
-  if (g <= -3) return { cls: "out", words: "Pushing air out of the Sound: outflow" };
-  if (g < -1) return { cls: "lean", words: "Leaning to outflow" };
-  if (g <= 1) return { cls: "neutral", words: "Neutral" };
-  if (g < 2) return { cls: "lean", words: "Leaning to southerly inflow" };
-  return { cls: "in", words: "Pulling air up the Sound: southerly inflow" };
-}
-function howeTrend(g, c) {
-  if (c == null || Math.abs(c) < 0.5) return "steady";
-  if (g > 1) return c > 0 ? "building" : "easing";
-  if (g < -1) return c < 0 ? "building" : "easing";
-  return c > 0 ? "turning toward inflow" : "turning toward outflow";
-}
+// Shared with the Now page (rules.js), so both always agree.
+const howeBand = (g) => howeFlowBand(g);
+const howeTrend = (g, c) => howeFlowTrend(g, c);
 function howeChart(s) {
   const W = 340, H = 150, padL = 26, padR = 8, padT = 12, padB = 22;
   const t0 = s.L.at - 12 * 3600000, t1 = s.L.at + 12 * 3600000;
@@ -1823,8 +1661,11 @@ function porteauOutflowLine(s, pam) {
   const kt = Math.round(pam.kt);
   const band = kt >= 28 ? "28" : kt >= 24 ? "24" : "20";
   const [pct, n] = PORTEAU_HOLD_ODDS[band][trend];
-  const gapWords = pw(L) >= 0 ? `Pemberton ${howeR1(pw(L)).toFixed(1)} hPa above it` : `Pam Rocks ${howeR1(-pw(L)).toFixed(1)} hPa above Pemberton`;
-  return `<div class="hp-porteau"><b>Porteau:</b> Pam Rocks ${pam.dir} ${kt}, ${gapWords}${change == null ? "" : ` and ${trend === "steady" ? "steady" : trend}`}: on similar mornings about ${Math.round(pct / 10)} in 10 of the next 3 hours stayed 20kt+${n < 50 ? " (small sample)" : ""}.</div>`;
+  // Worded as Pam Rocks minus Pemberton, signed like the rest of the panel
+  // (Dec 13 2026 review); pw is Pemberton minus Pam Rocks, so it flips.
+  const gapWords = `Pam Rocks minus Pemberton ${howeSigned(howeR1(-pw(L)))} hPa`;
+  const vpWord = { rising: "falling", falling: "rising", steady: "steady" }[trend];
+  return `<div class="hp-porteau"><b>Porteau:</b> Pam Rocks ${pam.dir} ${kt}, ${gapWords}${change == null ? "" : ` and ${vpWord}`}: on similar mornings about ${Math.round(pct / 10)} in 10 of the next 3 hours stayed 20kt+${n < 50 ? " (small sample)" : ""}.</div>`;
 }
 function howePanelHtml(s) {
   const { L, change } = s;
@@ -2012,6 +1853,7 @@ function renderSpotCards() {
 }
 
 function renderMap() {
+  if (typeof L === "undefined") return; // the map library didn't load: the rest of the page still works
   if (!map) initMap();
   markerLayer.clearLayers();
   SPOTS.forEach(sp => {
@@ -2024,7 +1866,7 @@ function renderMap() {
     const marker = L.circleMarker([sp.lat, sp.lon], {
       radius: 9, color, fillColor: color, fillOpacity: 0.85, weight: 2,
     }).addTo(markerLayer);
-    marker.bindPopup(`<b>${sp.name}</b><br>${pct === null ? "no data" : outflow ? "Outflow, not inflow: not ridden here" : sp.neverRecommend ? `Not recommended; experienced locals only (${pct}% chance of ${rangeLabel()})` : foilMode ? `Waves up to ${bestWindowForSpot(spot)?.hour.waves?.ft ?? "?"}ft today` : works ? `${pct}% chance it works (Pam Rocks outflow 22kt+)` : pct + "% chance of " + rangeLabel()}`);
+    marker.bindPopup(`<b>${sp.name}</b><br>${pct === null ? "no data" : outflow ? "Outflow, not inflow: not ridden here" : sp.neverRecommend ? `Not recommended by WindLocal (${pct}% chance of ${rangeLabel()})` : foilMode ? `Waves up to ${bestWindowForSpot(spot)?.hour.waves?.ft ?? "?"}ft today` : works ? `${pct}% chance it works (Pam Rocks outflow 22kt+)` : pct + "% chance of " + rangeLabel()}`);
   });
   renderWindPins();
 }
@@ -2292,13 +2134,17 @@ async function loadStatic() {
     const res = await fetch("data/forecast.json", { cache: "no-store" });
     if (!res.ok) throw new Error("no snapshot yet");
     forecast = await res.json();
-    refreshStations(); // fetched alongside, drawn when it lands
-    syncSelectedDayToToday();
-    renderAll();
   } catch (err) {
-    genLabel.textContent = "No saved snapshot yet — fetching live…";
+    genLabel.textContent = "No saved snapshot yet: fetching live…";
     await loadLive();
+    return;
   }
+  // Drawing is outside the fetch's try (Dec 13 2026 review): a drawing
+  // problem (for example the map library not loading) must not throw away
+  // the saved, calibrated forecast for the rougher live one.
+  refreshStations(); // fetched alongside, drawn when it lands
+  syncSelectedDayToToday();
+  try { renderAll(); } catch (e) { console.error("render", e); }
 }
 
 async function loadLive() {
@@ -2654,8 +2500,8 @@ if (CHAT_URL) {
 }
 
 // ---- Email alerts sign up (Oct 2026) ----
-// Friends only for now: the card only shows when the page is opened with
-// #alerts. Posts to the chat worker (CHAT_URL), which emails a confirm link.
+// Open to everyone (Dec 13 2026): the card shows when the page is opened
+// with #alerts (the Alerts promo links there). Posts to the chat worker (CHAT_URL), which emails a confirm link.
 {
   const card = document.getElementById("alerts");
   const STATIONS = [
