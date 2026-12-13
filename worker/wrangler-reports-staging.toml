@@ -1,0 +1,28 @@
+# Wrangler settings for the Cloudflare worker "wind-guru-reports-staging".
+# Deploy from the wind-guru folder in PowerShell with:
+#   npx wrangler deploy -c worker/wrangler-reports-staging.toml
+# These settings mirror what Cloudflare had on Dec 13 2026. A Wrangler deploy
+# sets the worker's settings from this file, so keep it in step with Cloudflare.
+# Secrets (API keys, admin password) live only in Cloudflare and are never in
+# this file; a deploy leaves them untouched.
+name = "wind-guru-reports-staging"
+main = "index.js"
+compatibility_date = "2026-09-27"
+workers_dev = true
+keep_vars = true   # keep any plain variables set in the Cloudflare dashboard
+
+[build]
+# Safety check: stops the deploy if the wrong branch is checked out.
+command = "node worker/check-target.mjs reports staging"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+# No scheduled runs on this worker.
+[triggers]
+crons = []

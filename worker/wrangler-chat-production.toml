@@ -1,0 +1,34 @@
+# Wrangler settings for the Cloudflare worker "wind-guru-chat".
+# Deploy from the wind-guru folder in PowerShell with:
+#   npx wrangler deploy -c worker/wrangler-chat-production.toml
+# These settings mirror what Cloudflare had on Dec 13 2026. A Wrangler deploy
+# sets the worker's settings from this file, so keep it in step with Cloudflare.
+# Secrets (API keys, admin password) live only in Cloudflare and are never in
+# this file; a deploy leaves them untouched.
+name = "wind-guru-chat"
+main = "chat.js"
+compatibility_date = "2026-10-21"
+workers_dev = true
+keep_vars = true   # keep any plain variables set in the Cloudflare dashboard
+
+[build]
+# Safety check: stops the deploy if the wrong branch is checked out.
+command = "node worker/check-target.mjs chat production"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+# Storage for chat history, limits and alert subscribers. Must stay here:
+# without it a deploy would unlink the storage and break the chat and alerts.
+[[kv_namespaces]]
+binding = "CHAT_KV"
+id = "c812773f54a24d1d953916a2bf71ef71"
+
+# The alert check every 10 minutes. Must stay here too.
+[triggers]
+crons = ["*/10 * * * *"]
