@@ -37,21 +37,24 @@ const DIRS8 = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const CSS = `
 .osrx{position:fixed;inset:0;background:rgba(11,42,60,.5);display:none;align-items:flex-end;justify-content:center;z-index:3000}
 .osrx.open{display:flex}
-.osrx .bx{background:#fff;color:#0B2A3C;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom));font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:0 12px 40px rgba(11,42,60,.25)}
+.osrx .bx{background:#fff;color:#0B2A3C;width:100%;max-width:520px;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom));font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:0 12px 40px rgba(11,42,60,.25)}
 @media (min-width:700px){.osrx{align-items:center}.osrx .bx{border-radius:16px}}
 .osrx .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.osrx .hd b{font-size:15px}
+.osrx .hd b{font-size:17px}
 .osrx .x{background:#EEF3F4;border:0;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer;color:#0B2A3C}
-.osrx .sub{font-size:11.5px;color:#4F6573}
+.osrx .sub{font-size:13.5px;line-height:1.4;color:#33505F}
 .osrx .lab{font-size:11px;font-weight:700;color:#4F6573;text-transform:uppercase;letter-spacing:.04em;margin:10px 0 5px}
 .osrx .chips{display:flex;flex-wrap:wrap;gap:5px}
 .osrx .chip{border:1px solid #DCE4E8;background:#EEF3F4;border-radius:9px;padding:8px 9px;font-size:13px;font-weight:600;cursor:pointer;min-width:42px;font-family:inherit;color:#0B2A3C}
 .osrx .chip.on{background:#0E7C86;border-color:#0E7C86;color:#fff}
 .osrx .chips.big .chip{min-width:52px;padding:10px 6px;font-size:15px}
-.osrx .send{width:100%;margin-top:14px;background:#F28C38;color:#0B2A3C;border:0;border-radius:999px;padding:12px 16px;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}
+/* Send stays in view at the bottom of the pop up (Dec 13 2026: on an iPhone
+   it sat below Safari's toolbar until you scrolled). */
+.osrx .foot{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));background:#fff;margin:10px -14px calc(-16px - env(safe-area-inset-bottom));padding:8px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -8px 14px -10px rgba(11,42,60,.25)}
+.osrx .send{width:100%;margin-top:0;background:#F28C38;color:#0B2A3C;border:0;border-radius:999px;padding:12px 16px;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}
 .osrx .send:disabled{opacity:.5;cursor:default}
 .osrx .msg{font-size:12.5px;margin-top:8px}
-.osrx .gps{font-size:12px;color:#0E7C86;margin:-1px 0 6px}
+.osrx .gps{font-size:14px;font-weight:600;line-height:1.35;color:#0E7C86;margin:0 0 7px}
 .osrx .gps:empty{display:none}
 .osrx .need{font-size:12px;color:#4F6573;text-align:center;margin-top:6px}
 .osrx .need:empty{display:none}
@@ -111,9 +114,11 @@ function ensure() {
   <div class="lab">From (optional)</div><div class="chips" data-f="dir"></div>
   <div class="lab">Water (optional)</div><div class="chips" data-f="waves"></div>
   <div class="lab">Weeds in the water (optional)</div><div class="chips" data-f="weeds"></div>
+  <div class="foot">
   <button class="send" type="button" data-f="send">Send report</button>
   <div class="need" data-f="need"></div>
   <div class="msg" data-f="msg"></div>
+  </div>
 </div>`;
   document.body.appendChild(el);
   q("close").onclick = closeOsrForm;
@@ -170,10 +175,27 @@ export function openOsrForm(options) {
   const id = ++openId;
   build();
   el.classList.add("open");
+  fitToScreen();
   if (!ctx.lockSpot) locate(id);
 }
 
 export function closeOsrForm() { el?.classList.remove("open"); }
+
+// Fit the pop up to the part of the screen the rider can actually see
+// (Dec 13 2026: on an iPhone its top sat under Safari's address bar and its
+// edges were cut off). Phones report that area as the visual viewport.
+function fitToScreen() {
+  if (!el) return;
+  const v = typeof window !== "undefined" && window.visualViewport;
+  if (!v) return;
+  Object.assign(el.style, { inset: "auto", left: `${Math.round(v.offsetLeft)}px`, top: `${Math.round(v.offsetTop)}px`, width: `${Math.round(v.width)}px`, height: `${Math.round(v.height)}px` });
+  const bx = el.querySelector(".bx");
+  if (bx) bx.style.maxHeight = `${Math.round(v.height * 0.94)}px`;
+}
+if (typeof window !== "undefined" && window.visualViewport) {
+  window.visualViewport.addEventListener("resize", () => { if (el?.classList.contains("open")) fitToScreen(); });
+  window.visualViewport.addEventListener("scroll", () => { if (el?.classList.contains("open")) fitToScreen(); });
+}
 
 async function send() {
   const at = form.when === "at" ? ctx.at : Date.now() - form.when * 60000;
