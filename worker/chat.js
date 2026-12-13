@@ -879,6 +879,11 @@ async function adminPage(request, env) {
 
 const ALERT_FROM = "WindLocal alerts <alerts@alerts.ferreroforward.ca>";
 const ALERT_SENDER_INFO = "WindLocal, a free wind forecast by Guillermo Ferrero, Coquitlam BC";
+// Email copy (Dec 13 2026, Guillermo): WindLocal colours, a "See the live
+// wind" button in every alert, and a short coffee note (alerts cost money
+// to send; it all goes to running the site).
+const COFFEE_URL = "https://buy.stripe.com/00wfZg2P27G82ry10k1wY00";
+const BTN = "display:inline-block;background:#F28C38;color:#0B2A3C;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:700";
 // KEEP IN STEP (Guillermo, Dec 11 2026): whenever a station is added to or
 // removed from the dials or the map (assets/dials.js DIAL_STATIONS and
 // MAP_STATIONS), update this list and the STATIONS list in the alerts card
@@ -997,14 +1002,15 @@ async function sendEmail(env, to, subject, text, html, manageUrl) {
   } catch { return false; }
 }
 function emailHtml(lines, footer) {
-  return `<div style="font-family:system-ui,sans-serif;font-size:15px;color:#1b2438;line-height:1.5">${lines.map((l) => `<p>${l}</p>`).join("")}<p style="color:#5c6685;font-size:12px;border-top:1px solid #dbe1ee;padding-top:10px">${footer}</p></div>`;
+  return `<div style="font-family:system-ui,sans-serif;font-size:15px;color:#0B2A3C;line-height:1.5">${lines.map((l) => `<p>${l}</p>`).join("")}<p style="color:#4F6573;font-size:12px;border-top:1px solid #DCE4E8;padding-top:10px">${footer}</p></div>`;
 }
+const siteHost = (site) => site.replace(/^https?:\/\//, "").replace(/\/$/, "");
 function footerParts(env, manageUrl) {
   const info = env.ALERT_SENDER_INFO || ALERT_SENDER_INFO;
   const site = env.SITE_URL || SITE_URL;
   return {
-    text: `${info}. ${site}\nChange or stop these alerts: ${manageUrl}`,
-    html: `${esc(info)}. <a href="${esc(site)}">WindLocal</a><br>Use your own judgment, conditions change fast. <a href="${esc(manageUrl)}">Change or stop these alerts</a>`,
+    text: `${info} · ${siteHost(site)}\nChange or stop these alerts: ${manageUrl}`,
+    html: `${esc(info)} · <a href="${esc(site)}" style="color:#0E7C86">${esc(siteHost(site))}</a><br><a href="${esc(manageUrl)}" style="color:#0E7C86">Change or stop these alerts</a>`,
   };
 }
 
@@ -1038,9 +1044,20 @@ async function alertsSubscribe(request, env, body) {
   ]);
   const confirmUrl = `${base}/alerts/confirm?id=${id}&t=${token}`;
   const list = rules.map(ruleText);
+  const site = env.SITE_URL || SITE_URL;
+  const info = env.ALERT_SENDER_INFO || ALERT_SENDER_INFO;
+  const often = "You'll get at most one email per alert a day, only in daylight, and every email has a link to stop them.";
+  const coffee = "WindLocal is free and run by one rider. Sending alerts, the live readings and the AI chat all cost money each month. If the alerts save you a wasted trip, please consider buying me a coffee: every dollar goes to running the site.";
   const ok = await sendEmail(env, email, "Confirm your WindLocal alerts",
-    `Tap to turn on your WindLocal email alerts:\n${confirmUrl}\n\nYour alerts:\n${list.map((l) => "• " + l).join("\n")}\n\nIf you didn't ask for this, ignore this email and nothing will be sent.\n\n${env.ALERT_SENDER_INFO || ALERT_SENDER_INFO}.`,
-    emailHtml([`Tap to turn on your WindLocal email alerts:`, `<a href="${esc(confirmUrl)}" style="display:inline-block;background:#2f7fe0;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Turn on my alerts</a>`, `<b>Your alerts</b><br>${list.map((l) => "• " + esc(l)).join("<br>")}`, `If you didn't ask for this, ignore this email and nothing will be sent.`], esc(env.ALERT_SENDER_INFO || ALERT_SENDER_INFO)));
+    `Thanks for signing up! Tap this link to turn on your WindLocal alerts:\n${confirmUrl}\n\nYour alerts:\n${list.map((l) => "• " + l).join("\n")}\n\n${often}\n\n${coffee}\n☕ ${COFFEE_URL}\n\nIf you didn't ask for this, ignore this email and nothing will be sent.\n\n${info} · ${siteHost(site)}`,
+    emailHtml([
+      `Thanks for signing up! Tap the button to turn on your alerts:`,
+      `<a href="${esc(confirmUrl)}" style="${BTN}">Turn on my alerts</a>`,
+      `<b>Your alerts</b><br>${list.map((l) => "• " + esc(l)).join("<br>")}`,
+      esc(often),
+      `${esc(coffee)}<br><a href="${esc(COFFEE_URL)}" style="color:#0E7C86;font-weight:700">☕ Buy me a coffee</a>`,
+      `If you didn't ask for this, ignore this email and nothing will be sent.`,
+    ], `${esc(info)} · <a href="${esc(site)}" style="color:#0E7C86">${esc(siteHost(site))}</a>`));
   if (!ok) return json({ error: "The confirmation email couldn't be sent. Try again later.", code: "send" }, 502, env);
   return json({ ok: true }, 200, env);
 }
@@ -1147,7 +1164,7 @@ function squamishSignal(rows, month = Number(pacificParts().month.slice(5))) {
   const warmOk = tGap != null && tGap >= 2;
   if (!(fading && pressureOk && warmOk)) return null;
   const pText = (x) => (x.dir === "calm" ? "calm" : `${x.dir} ${x.kt}`);
-  return `Pam Rocks ${pText(p0)} at ${clock(p0.time)} (${pText(p3)} at ${clock(p3.time)}), Vancouver minus Pemberton pressure ${signedHpa(-g0)} hPa${g2 != null ? ` (was ${signedHpa(-g2)})` : ""}, Squamish Airport ${tGap}°C warmer than Pam Rocks.${fall ? " In the fall the thermal has tended to come later and stronger than the page says, often 4pm to 7pm." : ""}`;
+  return `Squamish looks like a go this afternoon: the morning outflow has faded, the pressure is right and the valley is warming. Details: Pam Rocks ${pText(p0)} at ${clock(p0.time)} (${pText(p3)} at ${clock(p3.time)}), Vancouver minus Pemberton pressure ${signedHpa(-g0)} hPa${g2 != null ? ` (was ${signedHpa(-g2)})` : ""}, Squamish Airport ${tGap}°C warmer than Pam Rocks.${fall ? " In the fall the thermal has tended to come later and stronger than the page says, often 4pm to 7pm." : ""}`;
 }
 
 function forecastHit(rule, af, tomorrow, spot = rule.spot) {
@@ -1224,7 +1241,7 @@ async function runAlerts(env, nowMs = Date.now()) {
           });
         }
       } else if (r.type === "squamish" && squamish) {
-        cands.push({ key: base, what: "squamish", subject: "Squamish go signal", line: `Squamish go signal: ${squamish}` });
+        cands.push({ key: base, what: "squamish", subject: "Squamish go signal", line: squamish });
       } else if (r.type === "forecast" && evening && af) {
         const spots = r.spot === "all" ? Object.keys(af.spots || {}).filter((x) => x !== "garry-point") : Array.isArray(r.spots) ? r.spots : [r.spot];
         for (const sp of spots) {
@@ -1247,9 +1264,16 @@ async function runAlerts(env, nowMs = Date.now()) {
     const manageUrl = `${s.base}/alerts/manage?id=${id}&t=${s.token}`;
     const f = footerParts(env, manageUrl);
     const subject = hits.length === 1 ? hits[0].subject : `${hits[0].subject} and ${hits.length - 1} more`;
+    const nowUrl = `${env.SITE_URL || SITE_URL}now.html`;
+    const coffeeLine = "These alerts cost money to send. If one got you on the water, please consider buying me a coffee: it all goes to keeping WindLocal running.";
     const ok = await sendEmail(env, s.email, subject,
-      `${hits.map((h) => h.line).join("\n\n")}\n\nUse your own judgment, conditions change fast.\n\n${f.text}`,
-      emailHtml(hits.map((h) => esc(h.line)), f.html), manageUrl);
+      `${hits.map((h) => h.line).join("\n\n")}\n\nSee the live wind: ${nowUrl}\n\nUse your own judgment, conditions change fast.\n\n☕ ${coffeeLine}\n${COFFEE_URL}\n\n${f.text}`,
+      emailHtml([
+        ...hits.map((h) => esc(h.line)),
+        `<a href="${esc(nowUrl)}" style="${BTN}">See the live wind</a>`,
+        `Use your own judgment, conditions change fast.`,
+        `<span style="font-size:13.5px;color:#33505F">☕ These alerts cost money to send. If one got you on the water, please consider <a href="${esc(COFFEE_URL)}" style="color:#0E7C86;font-weight:700">buying me a coffee</a>: it all goes to keeping WindLocal running.</span>`,
+      ], f.html), manageUrl);
     if (ok) {
       sent++;
       await Promise.all(hits.flatMap((h) => h.keys).map((k) => env.CHAT_KV.put(k, "1", { expirationTtl: 2 * 86400 })));
