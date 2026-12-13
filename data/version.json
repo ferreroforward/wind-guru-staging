@@ -1,5 +1,5 @@
 {
-  "version": "3098a38",
-  "message": "Header link 'Report conditions' (orange) opens the same on site report pop up as the Now page; the pop up now lives in assets/osr.js for both pages",
-  "deployed_at": "2026-12-12T17:29:58Z"
+  "version": "7121496",
+  "message": "Day buttons back (one tap, one row that scrolls on narrow phones), wind strength stays a drop down; My spots: a star on each spot card keeps it first in the hour by hour",
+  "deployed_at": "2026-12-13T16:44:22Z"
 }
