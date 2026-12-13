@@ -1,5 +1,5 @@
 {
-  "version": "4f4f964",
-  "message": "Merge remote-tracking branch 'staging-origin/main' into now-staging",
-  "deployed_at": "2026-12-13T18:31:19Z"
+  "version": "b50d04f",
+  "message": "Review fixes: stale forecast warning shows again; report worker only takes the site's own reports (plus an hourly cap and a bot field) and lists open, non test ones; riding hours start at first light; picks and headline only look ahead today; Vancouver minus Pemberton wording on the Porteau lines; one outflow band for both pages; chat pairs pressure readings by date; Now page never reloads during a report; Steveston can be reported from its own hour; a missing map library keeps the saved forecast; no skill levels in spots or data; tides follow ft | m; alert sign ups need the site's origin, plus addresses share the cap, no Squamish outflow emails from All riding stations; old report form removed; leftover text",
+  "deployed_at": "2026-12-13T19:17:05Z"
 }
