@@ -48,7 +48,7 @@ const DEFAULTS = {
 // top of ALLOWED_ORIGIN (which may be a comma separated list). Every reply
 // names the asking page's address when it's one of these, so the chat, the
 // dials and the day graphs work from github.io and windlocal.ca alike.
-const SITE_ORIGINS = ["https://ferreroforward.github.io", "https://windlocal.ca", "https://www.windlocal.ca"];
+const SITE_ORIGINS = ["https://ferreroforward.github.io", "https://windlocal.ca", "https://www.windlocal.ca", "https://staging.windlocal.ca"];
 function originAllowed(env, origin) {
   if (!origin) return false;
   const list = String(cfg(env, "ALLOWED_ORIGIN") || "").split(",").map(x => x.trim()).filter(Boolean);

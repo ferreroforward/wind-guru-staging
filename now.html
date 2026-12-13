@@ -146,7 +146,8 @@
 </div></div>
 
 <script type="module">
-const STAGING = location.pathname.includes("wind-guru-staging");
+// Staging is ferreroforward.github.io/wind-guru-staging/ or staging.windlocal.ca (Dec 13 2026).
+const STAGING = location.pathname.includes("wind-guru-staging") || location.hostname.startsWith("staging.");
 const CHAT_URL = STAGING ? "https://wind-guru-chat-staging.guillermo-ferrero.workers.dev" : "https://wind-guru-chat.guillermo-ferrero.workers.dev";
 const REPORT_URL = STAGING ? "https://wind-guru-reports-staging.guillermo-ferrero.workers.dev" : "https://wind-guru-reports.guillermo-ferrero.workers.dev";
 const LOADED_VERSION = await fetch("data/version.json", { cache: "no-store" })

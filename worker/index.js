@@ -24,7 +24,7 @@ const VALID_SPOTS = [
 // The site's own addresses (Dec 12 2026: windlocal.ca), always allowed on
 // top of ALLOWED_ORIGIN (which may be a comma separated list). Replies name
 // the asking page's address when it's one of these.
-const SITE_ORIGINS = ["https://ferreroforward.github.io", "https://windlocal.ca", "https://www.windlocal.ca"];
+const SITE_ORIGINS = ["https://ferreroforward.github.io", "https://windlocal.ca", "https://www.windlocal.ca", "https://staging.windlocal.ca"];
 function originAllowed(env, origin) {
   if (!origin) return false;
   const list = String(env.ALLOWED_ORIGIN || "").split(",").map(x => x.trim()).filter(Boolean);
