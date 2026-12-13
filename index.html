@@ -1372,7 +1372,7 @@ document.addEventListener("click", (e) => {
   if (!btn) return;
   const ds = btn.dataset;
   if (typeof openOsrForm === "function") {
-    openOsrForm({ spots: SPOTS, forecast: () => forecast, reportUrl: WORKER_URL, spot: ds.spot, at: ds.date && ds.time ? Date.parse(`${ds.date}T${ds.time}:00-07:00`) : NaN });
+    openOsrForm({ spots: SPOTS, forecast: () => forecast, reportUrl: WORKER_URL, spot: ds.spot, lockSpot: true, at: ds.date && ds.time ? Date.parse(`${ds.date}T${ds.time}:00-07:00`) : NaN });
   } else openReportModal(ds);
 });
 

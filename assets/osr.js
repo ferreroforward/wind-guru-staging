@@ -13,7 +13,14 @@
 //     at        epoch ms of an hour the rider tapped on a spot card
 //               (optional): offered as the "When" choice when it is
 //               earlier today and not within the last half hour
+//     lockSpot  true when the rider picked the spot already (an hour on a
+//               spot card): skips the phone location lookup
 //     onSent    called with the report once the Worker accepts it
+//
+// Nearest spot (Dec 13 2026): otherwise the pop up asks the phone for its
+// location and picks the nearest spot when it is within 4 km. The
+// location is only used on the phone to work out that distance: it is
+// never sent or stored. Saying no, or no location, leaves the form as it was.
 
 // BC wall clock is fixed UTC-7 (year round since Nov 2026).
 const BC_TZ = "Etc/GMT+7";
@@ -44,9 +51,41 @@ const CSS = `
 .osrx .send{width:100%;margin-top:14px;background:#F28C38;color:#0B2A3C;border:0;border-radius:999px;padding:12px 16px;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}
 .osrx .send:disabled{opacity:.5;cursor:default}
 .osrx .msg{font-size:12.5px;margin-top:8px}
+.osrx .gps{font-size:12px;color:#0E7C86;margin:-1px 0 6px}
+.osrx .gps:empty{display:none}
 `;
 
-let el = null, ctx = null;
+let el = null, ctx = null, spotTouched = false, openId = 0;
+const NEAR_KM = 4; // Jericho Sailing Centre is 2.7 km from the Jericho spot point
+function km(a, b) {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function locate(id) {
+  if (typeof navigator === "undefined" || !navigator.geolocation) return;
+  q("gps").textContent = "📍 Finding the nearest spot…";
+  navigator.geolocation.getCurrentPosition((pos) => {
+    if (id !== openId || !el.classList.contains("open")) return;
+    const me = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+    let best = null;
+    for (const sp of ctx.spots || []) {
+      if (!OSR_SHORT[sp.id] || !isFinite(sp.lat) || !isFinite(sp.lon)) continue;
+      const d = km(me, sp);
+      if (!best || d < best.d) best = { id: sp.id, d };
+    }
+    if (best && best.d <= NEAR_KM) {
+      if (!spotTouched) { form.spot = best.id; build(); }
+      q("gps").textContent = `📍 Nearest spot: ${OSR_SHORT[best.id]}, ${best.d < 1 ? `${Math.round(best.d * 1000)} m` : `${best.d.toFixed(1)} km`} away. Tap another if that's wrong.`;
+    } else {
+      q("gps").textContent = "📍 You're not at one of the spots, so pick one below.";
+    }
+  }, () => {
+    // Said no, or no fix in time: the form stays as it was.
+    if (id === openId) q("gps").textContent = "";
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 120000 });
+}
 const form = { spot: null, when: 0, speed: null, gust: null, dir: null, waves: null, weeds: null };
 const q = (id) => el.querySelector(`[data-f="${id}"]`);
 
@@ -63,7 +102,7 @@ function ensure() {
   el.innerHTML = `<div class="bx">
   <div class="hd"><b>📍 On site report</b><button class="x" type="button" aria-label="Close" data-f="close">✕</button></div>
   <div class="sub">What is the wind doing where you are? It shows on the Now page for other riders and helps tune the forecast.</div>
-  <div class="lab">Spot</div><div class="chips" data-f="spot"></div>
+  <div class="lab">Spot</div><div class="gps" data-f="gps"></div><div class="chips" data-f="spot"></div>
   <div class="lab">When</div><div class="chips" data-f="when"></div>
   <div class="lab">Wind (knots)</div><div class="chips big" data-f="speed"></div>
   <div class="lab">Gusts (knots, optional)</div><div class="chips big" data-f="gust"></div>
@@ -85,6 +124,7 @@ function chips(key, items, fmt = (x) => x) {
   box.innerHTML = items.map(v => `<button type="button" class="chip${form[key] === v ? " on" : ""}">${esc(fmt(v))}</button>`).join("");
   box.querySelectorAll(".chip").forEach((b, i) => b.onclick = () => {
     form[key] = form[key] === items[i] && key !== "spot" && key !== "when" ? null : items[i];
+    if (key === "spot") spotTouched = true;
     build();
   });
 }
@@ -114,8 +154,12 @@ export function openOsrForm(options) {
   ctx.atOk = isFinite(ctx.at) && ctx.at < now - 30 * 60000 && bcDate(ctx.at) === bcDate(now);
   if (ctx.atOk) form.when = "at";
   q("msg").textContent = "";
+  q("gps").textContent = "";
+  spotTouched = false;
+  const id = ++openId;
   build();
   el.classList.add("open");
+  if (!ctx.lockSpot) locate(id);
 }
 
 export function closeOsrForm() { el?.classList.remove("open"); }
