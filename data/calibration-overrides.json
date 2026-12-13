@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T17:30:13.093Z",
+  "generated_at": "2026-12-13T17:13:06.247Z",
   "min_samples": 2,
   "min_rider_reports": 5,
   "min_rider_days": 2,
@@ -25,20 +25,20 @@
     },
     "porteau-cove": {
       "general": {
-        "sample_size": 12,
+        "sample_size": 13,
         "rider_reports": 0,
-        "live_checks": 12,
-        "avg_ratio": 2.05,
+        "live_checks": 13,
+        "avg_ratio": 2.15,
         "multiplier": 1.43,
-        "note": "Based on 12 total data points (0 rider reports, 12 live-station checks): actual wind averaged 205% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 12 data points so far -- the raw ratio would be 205%, softened to a 143% multiplier until more reports come in."
+        "note": "Based on 13 total data points (0 rider reports, 13 live-station checks): actual wind averaged 215% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 13 data points so far -- the raw ratio would be 215%, softened to a 143% multiplier until more reports come in."
       },
       "calm": {
-        "sample_size": 4,
+        "sample_size": 5,
         "rider_reports": 0,
-        "live_checks": 4,
-        "avg_ratio": 3.89,
-        "multiplier": 1.33,
-        "note": "Based on 4 calm data points (0 rider reports, 4 live-station checks): actual wind averaged 389% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 4 data points so far -- the raw ratio would be 389%, softened to a 133% multiplier until more reports come in."
+        "live_checks": 5,
+        "avg_ratio": 3.87,
+        "multiplier": 1.36,
+        "note": "Based on 5 calm data points (0 rider reports, 5 live-station checks): actual wind averaged 387% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 5 data points so far -- the raw ratio would be 387%, softened to a 136% multiplier until more reports come in."
       },
       "outflow": {
         "sample_size": 4,
