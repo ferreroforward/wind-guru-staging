@@ -48,7 +48,7 @@ Worker using it. Dashboard-only steps below — no command line needed.
 5. Go to the Worker's **Settings** tab → **Variables and Secrets**:
    - Add a variable named `ALLOWED_ORIGIN`, type **Text**, value
      `https://ferreroforward.github.io` (or your custom domain if the
-     site has moved — see the note in `wrangler.toml`).
+     site has moved).
    - Add a variable named `GITHUB_TOKEN`, type **Secret**, and paste the
      token from step 1.6.
    - Save.
@@ -80,13 +80,28 @@ now" with a fallback GitHub link, which tells you the Worker call itself
 failed (wrong URL, CORS, or a bad/expired token) rather than something on
 the GitHub side.
 
-## Alternative: deploying with the `wrangler` CLI
+## Deploying with Wrangler (the usual way since Dec 13 2026)
 
-If you'd rather work from a terminal: `npm install -g wrangler`, then
-from this `worker/` folder run `wrangler login`, `wrangler deploy`, and
-`wrangler secret put GITHUB_TOKEN` (paste the token when prompted). The
-`ALLOWED_ORIGIN` var in `wrangler.toml` is deployed automatically. This
-skips steps 2.2–2.5 above but does the same thing.
+Each worker has its own settings file in this folder: `wrangler-chat-staging.toml`,
+`wrangler-chat-production.toml`, `wrangler-reports-staging.toml` and
+`wrangler-reports-production.toml`. From the wind-guru folder in PowerShell:
+
+    git checkout now-staging
+    npx wrangler deploy -c worker/wrangler-chat-staging.toml
+    npx wrangler deploy -c worker/wrangler-reports-staging.toml
+
+and for production (after the production merge, on `main`):
+
+    npx wrangler deploy -c worker/wrangler-chat-production.toml
+    npx wrangler deploy -c worker/wrangler-reports-production.toml
+
+One time setup: install Node.js, then `npx wrangler login` (signs in through
+the browser). Before each deploy `check-target.mjs` checks that the code on
+disk is the staging or production version the file is for, and stops the
+deploy otherwise. The settings files hold the chat workers' storage (CHAT_KV)
+and the alert check every 10 minutes, so keep them in step with Cloudflare.
+Secrets stay in Cloudflare and are never in these files. Copy and paste in
+the dashboard editor still works as a fallback.
 
 ## If you ever need to change the GitHub token
 
