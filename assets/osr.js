@@ -53,6 +53,8 @@ const CSS = `
 .osrx .msg{font-size:12.5px;margin-top:8px}
 .osrx .gps{font-size:12px;color:#0E7C86;margin:-1px 0 6px}
 .osrx .gps:empty{display:none}
+.osrx .need{font-size:12px;color:#4F6573;text-align:center;margin-top:6px}
+.osrx .need:empty{display:none}
 `;
 
 let el = null, ctx = null, spotTouched = false, openId = 0;
@@ -79,11 +81,11 @@ function locate(id) {
       if (!spotTouched) { form.spot = best.id; build(); }
       q("gps").textContent = `📍 Nearest spot: ${OSR_SHORT[best.id]}, ${best.d < 1 ? `${Math.round(best.d * 1000)} m` : `${best.d.toFixed(1)} km`} away. Tap another if that's wrong.`;
     } else {
-      q("gps").textContent = "📍 You're not at one of the spots, so pick one below.";
+      q("gps").textContent = form.spot ? "📍 No spot nearby." : "📍 No spot nearby: please pick the spot you're reporting for.";
     }
   }, () => {
     // Said no, or no fix in time: the form stays as it was.
-    if (id === openId) q("gps").textContent = "";
+    if (id === openId && !form.spot) q("gps").textContent = "Please pick the spot you're reporting for.";
   }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 120000 });
 }
 const form = { spot: null, when: 0, speed: null, gust: null, dir: null, waves: null, weeds: null };
@@ -110,6 +112,7 @@ function ensure() {
   <div class="lab">Water (optional)</div><div class="chips" data-f="waves"></div>
   <div class="lab">Weeds in the water (optional)</div><div class="chips" data-f="weeds"></div>
   <button class="send" type="button" data-f="send">Send report</button>
+  <div class="need" data-f="need"></div>
   <div class="msg" data-f="msg"></div>
 </div>`;
   document.body.appendChild(el);
@@ -124,7 +127,11 @@ function chips(key, items, fmt = (x) => x) {
   box.innerHTML = items.map(v => `<button type="button" class="chip${form[key] === v ? " on" : ""}">${esc(fmt(v))}</button>`).join("");
   box.querySelectorAll(".chip").forEach((b, i) => b.onclick = () => {
     form[key] = form[key] === items[i] && key !== "spot" && key !== "when" ? null : items[i];
-    if (key === "spot") spotTouched = true;
+    if (key === "spot") {
+      spotTouched = true;
+      const g = q("gps"); // the "please pick" prompt has done its job
+      if (/please pick/i.test(g.textContent)) g.textContent = g.textContent.startsWith("📍") ? "📍 No spot nearby." : "";
+    }
     build();
   });
 }
@@ -142,12 +149,16 @@ function build() {
   chips("waves", ["flat", "chop", "waves", "good swell"]);
   chips("weeds", ["none", "some", "lots"], (w) => w === "none" ? "no weeds" : w === "lots" ? "lots of weeds" : "some weeds");
   q("send").disabled = !form.spot || form.speed == null;
+  // Say what's missing (Dec 13 2026: a report is never sent without a spot).
+  q("need").textContent = !form.spot && form.speed == null ? "Pick a spot and the wind to send." : !form.spot ? "Pick a spot to send." : form.speed == null ? "Pick the wind to send." : "";
 }
 
 export function openOsrForm(options) {
   ctx = options || {};
   ensure();
-  if (ctx.spot && OSR_SHORT[ctx.spot]) form.spot = ctx.spot;
+  // No spot is picked for the rider: only a tapped hour (its own spot) or
+  // the phone's location within 4 km picks one (Dec 13 2026).
+  form.spot = ctx.spot && OSR_SHORT[ctx.spot] ? ctx.spot : null;
   form.when = 0; form.speed = null; form.gust = null; form.dir = null; form.waves = null; form.weeds = null;
   // A tapped hour from earlier today becomes its own "When" choice, picked.
   const now = Date.now();

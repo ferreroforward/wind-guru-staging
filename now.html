@@ -369,8 +369,8 @@ async function loadReports() {
 function openForm() {
   openOsrForm({
     spots: SPOTS, forecast, reportUrl: REPORT_URL,
-    // Start on the best spot, if there is one.
-    spot: $("best").querySelector(".sp[data-spot]")?.dataset.spot || null,
+    // No spot picked for the rider (Dec 13 2026): the phone's location
+    // picks the nearest within 4 km, otherwise they tap one.
     // Show it straight away; the list refreshes from GitHub within a couple of minutes.
     onSent: (r) => { reports = { reports: [r, ...(reports?.reports || [])] }; renderOsr(); },
   });
