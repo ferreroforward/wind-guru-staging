@@ -1,5 +1,5 @@
 {
-  "version": "c6b8d2b",
-  "message": "Merge remote-tracking branch 'staging-origin/main' into now-staging",
-  "deployed_at": "2026-12-13T17:17:52Z"
+  "version": "e06df5b",
+  "message": "Report pop up: picks the nearest spot from the phone's location when within 4 km (worked out on the phone, never sent or stored); not on an hour that already names its spot",
+  "deployed_at": "2026-12-13T18:06:00Z"
 }

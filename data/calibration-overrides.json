@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T17:13:06.247Z",
+  "generated_at": "2026-12-13T18:12:10.547Z",
   "min_samples": 2,
   "min_rider_reports": 5,
   "min_rider_days": 2,
@@ -124,6 +124,11 @@
   "direction": {
     "match_deg": 45,
     "spots": {
+      "boundary-bay": {
+        "reports": 1,
+        "matched": 0,
+        "hit_rate": 0
+      },
       "jericho-spanish-banks": {
         "reports": 1,
         "matched": 1,
