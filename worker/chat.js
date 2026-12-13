@@ -36,7 +36,7 @@
 // data the Workers runtime may not have yet (Nov 3 2026 fix).
 const BC_TZ = "Etc/GMT+7";
 
-const SITE_URL = "https://ferreroforward.github.io/wind-guru-staging/"; // STAGING VALUE
+const SITE_URL = "https://staging.windlocal.ca/"; // STAGING VALUE (Dec 13 2026: was ferreroforward.github.io/wind-guru-staging/)
 const DEFAULTS = {
   MODEL: "claude-sonnet-5-5",
   MONTHLY_BUDGET_USD: 10,   // worker stops answering past this; set the Anthropic Console limit a bit above it
