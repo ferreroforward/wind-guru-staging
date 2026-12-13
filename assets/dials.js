@@ -60,6 +60,15 @@ export const DIAL_CSS = `
   .tcard .tr.up{color:#189863}.tcard .tr.dn{color:#2f6fd6}
   .tcard .nx{font-size:13px;color:var(--muted);margin-top:1px}
   .tcard .nx b{color:var(--text);font-weight:600}
+  .tcard[data-tide]{cursor:pointer}
+  .tcard[data-tide]:hover{border-color:#0E7C86}
+  .tcard .th{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .tunit{display:inline-flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;flex:none;text-transform:none;letter-spacing:0}
+  .tunit button{border:0;background:none;font-family:inherit;font-weight:600;font-size:11px;line-height:1;color:var(--muted);padding:3px 7px;cursor:pointer}
+  .tunit button.on{background:#0E7C86;color:#fff}
+  .tc-days{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 6px}
+  .tc-days button{border:1px solid var(--border,#dbe1ee);background:var(--panel2,#eef1f8);color:var(--text,#1b2438);border-radius:999px;padding:5px 10px;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer}
+  .tc-days button.on{background:#0E7C86;border-color:#0E7C86;color:#fff}
 `;
 // Adds the dial styles to the page once.
 export function injectDialCss(extra = "") {
@@ -150,20 +159,42 @@ export function tideNow(sd, nowMs = Date.now()) {
   if (i <= 0) return null;
   const a = ex[i - 1], b = ex[i];
   const f = (nowMs - a.at) / (b.at - a.at);
-  const ft = a.height_ft + (b.height_ft - a.height_ft) * (1 - Math.cos(Math.PI * f)) / 2;
-  return { ft, rising: b.height_ft > a.height_ft, next: ex.slice(i, i + 2), station: sd.tide_station };
+  const k = (1 - Math.cos(Math.PI * f)) / 2;
+  const ft = a.height_ft + (b.height_ft - a.height_ft) * k;
+  const m = xM(a) + (xM(b) - xM(a)) * k;
+  return { ft, m, rising: b.height_ft > a.height_ft, next: ex.slice(i, i + 2), station: sd.tide_station };
 }
-const turn = (x) => `<b>${x.type === "high" ? "High" : "Low"}</b> ${x.height_ft}ft ${hm12(x.time)}`;
+// Feet or metres (Dec 13 2026, rider feedback): one choice for the tide
+// cards and the tide graph on both pages, remembered in this browser.
+// Feet by default.
+let tideUnitCache = null;
+export function tideUnit() {
+  if (tideUnitCache) return tideUnitCache;
+  try { tideUnitCache = localStorage.getItem("windLocalTideUnit") === "m" ? "m" : "ft"; } catch { tideUnitCache = "ft"; }
+  return tideUnitCache;
+}
+function setTideUnit(u) {
+  tideUnitCache = u === "m" ? "m" : "ft";
+  try { localStorage.setItem("windLocalTideUnit", tideUnitCache); } catch { /* this visit only */ }
+}
+const xM = (x) => (x.height_m != null ? x.height_m : x.height_ft * 0.3048);
+const tval = (x) => (tideUnit() === "m" ? xM(x) : x.height_ft);
+const tfmt = (v) => (tideUnit() === "m" ? `${v.toFixed(2)}m` : `${v.toFixed(1)}ft`);
+const turn = (x) => `<b>${x.type === "high" ? "High" : "Low"}</b> ${tfmt(tval(x))} ${hm12(x.time)}`;
+const unitToggle = () => `<span class="tunit" role="group" aria-label="Tide units"><button type="button" data-unit="ft" class="${tideUnit() === "ft" ? "on" : ""}" aria-pressed="${tideUnit() === "ft"}">ft</button><button type="button" data-unit="m" class="${tideUnit() === "m" ? "on" : ""}" aria-pressed="${tideUnit() === "m"}">m</button></span>`;
+let lastTide = null; // { spots, opts } from the last tideCardsHtml, for re-drawing on a unit change
 // spots: the forecast's spots array. dateStr: "2026-11-29" (BC), default today.
+// Tap a card for the tide graph; the ft | m switch sits in each card's top line.
 export function tideCardsHtml(spots, { dateStr = null, nowMs = Date.now() } = {}) {
+  lastTide = { spots, opts: { dateStr } };
   const today = bcDate(nowMs);
   const day = dateStr || today;
-  return TIDE_AREAS.map((area) => {
+  return TIDE_AREAS.map((area, ai) => {
     const sd = (spots || []).find((s) => s.id === area.spot);
-    const head = `<div class="tcard"><div class="th">${esc(area.title)}</div>`;
+    const head = `<div class="tcard" data-tide="${ai}" role="button" tabindex="0" title="Tap for the tide graph"><div class="th"><span>${esc(area.title)}</span>${unitToggle()}</div>`;
     const t = day === today ? tideNow(sd, nowMs) : null;
     if (t) {
-      return head + `<div><span class="lvl">${t.ft.toFixed(1)}ft</span> <span class="tr ${t.rising ? "up" : "dn"}">${t.rising ? "▲ rising" : "▼ falling"}</span></div>`
+      return head + `<div><span class="lvl">${tfmt(tideUnit() === "m" ? t.m : t.ft)}</span> <span class="tr ${t.rising ? "up" : "dn"}">${t.rising ? "▲ rising" : "▼ falling"}</span></div>`
         + `<div class="nx">${t.next.map(turn).join("<br>")}</div></div>`;
     }
     const list = (sd?.tide_extremes || []).filter((x) => x.date === day);
@@ -172,6 +203,103 @@ export function tideCardsHtml(spots, { dateStr = null, nowMs = Date.now() } = {}
     for (let k = 0; k < list.length; k += 2) rows.push(list.slice(k, k + 2).map(turn).join(" · "));
     return head + `<div class="nx">${rows.join("<br>")}</div></div>`;
   }).join("");
+}
+
+// ---------- Tide graph (Dec 13 2026, rider feedback) ----------
+// The tide curve for a day, drawn from the highs and lows (the same smooth
+// curve as the level on the cards), with the time now, the turns labelled,
+// and buttons for the next days.
+function tideCurveSvg(ex, day, nowMs) {
+  const W = 340, H = 170, L = 30, R = 8, T = 18, B = 22;
+  const from = bcMs(day, "00:00"), to = from + 24 * 3600000;
+  const val = (t) => {
+    const i = ex.findIndex((e) => e.at > t);
+    if (i <= 0) return null;
+    const a = ex[i - 1], b = ex[i], f = (t - a.at) / (b.at - a.at);
+    return tval(a) + (tval(b) - tval(a)) * (1 - Math.cos(Math.PI * f)) / 2;
+  };
+  const pts = [];
+  for (let t = from; t <= to; t += 10 * 60000) { const v = val(t); if (v != null) pts.push([t, v]); }
+  const turns = ex.filter((e) => e.at >= from && e.at <= to);
+  const all = pts.map((p) => p[1]).concat(turns.map(tval));
+  const m = tideUnit() === "m";
+  const stepV = m ? 1 : 3;
+  const lo = Math.min(0, Math.floor(Math.min(...all) / stepV) * stepV), hi = Math.ceil(Math.max(...all) / stepV) * stepV + (m ? 0.5 : 1);
+  const x = (t) => L + (W - L - R) * (t - from) / (to - from);
+  const y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  let g = "";
+  for (let v = lo; v <= hi + 1e-9; v += stepV) g += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="currentColor" stroke-opacity="${v === 0 ? .3 : .1}"/><text x="${L - 4}" y="${(y(v) + 3.5).toFixed(1)}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".6">${v}${m ? "m" : ""}</text>`;
+  for (let h = 0; h <= 24; h += 3) g += `<text x="${x(from + h * 3600000).toFixed(1)}" y="${H - 6}" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity=".6">${h === 24 ? "" : `${((h + 11) % 12) + 1}${h < 12 ? "am" : "pm"}`}</text>`;
+  if (pts.length > 1) {
+    const d = pts.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
+    g += `<path d="${d} L${x(pts[pts.length - 1][0]).toFixed(1)},${y(lo).toFixed(1)} L${x(pts[0][0]).toFixed(1)},${y(lo).toFixed(1)} Z" fill="#0E7C86" fill-opacity=".12"/>`;
+    g += `<path d="${d}" fill="none" stroke="#0E7C86" stroke-width="2.4" stroke-linejoin="round"/>`;
+  }
+  for (const e of turns) {
+    const ty = y(tval(e)), hiT = e.type === "high";
+    g += `<circle cx="${x(e.at).toFixed(1)}" cy="${ty.toFixed(1)}" r="3" fill="#0E7C86"/>`
+      + `<text x="${x(e.at).toFixed(1)}" y="${(hiT ? ty - 7 : ty + 13).toFixed(1)}" font-size="10" font-weight="700" text-anchor="${x(e.at) > W - 50 ? "end" : x(e.at) < L + 40 ? "start" : "middle"}" fill="currentColor">${tfmt(tval(e))} ${hm12(e.time)}</text>`;
+  }
+  if (nowMs >= from && nowMs <= to) {
+    const v = val(nowMs);
+    g += `<line x1="${x(nowMs).toFixed(1)}" x2="${x(nowMs).toFixed(1)}" y1="${T - 6}" y2="${H - B}" stroke="#F28C38" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+    if (v != null) g += `<circle cx="${x(nowMs).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="#F28C38"/>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tide for the day">${g}</svg>`;
+}
+let tcState = null; // { area, day }
+function drawTideChart() {
+  if (!scOpen || !tcState || !lastTide) return;
+  const area = TIDE_AREAS[tcState.area];
+  const sd = (lastTide.spots || []).find((s) => s.id === area.spot);
+  const ex = (sd?.tide_extremes || []).map((t) => ({ ...t, at: bcMs(t.date, t.time) })).filter((t) => isFinite(t.at)).sort((a, b) => a.at - b.at);
+  const nowMs = Date.now(), today = bcDate(nowMs);
+  const days = [...new Set(ex.map((e) => e.date))].filter((d) => d >= today).slice(0, 5);
+  if (!days.includes(tcState.day)) tcState.day = days[0] || today;
+  const label = (d) => (d === today ? "Today" : `${new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })} ${Number(d.slice(8))}`);
+  const body = scOpen.querySelector(".sc-body");
+  if (!ex.length) { body.textContent = "No tide times right now."; return; }
+  const t = tcState.day === today ? tideNow(sd, nowMs) : null;
+  body.innerHTML = `<div class="tc-days">${days.map((d) => `<button type="button" data-day="${d}" class="${d === tcState.day ? "on" : ""}">${esc(label(d))}</button>`).join("")}<span style="flex:1"></span>${unitToggle()}</div>`
+    + tideCurveSvg(ex, tcState.day, nowMs)
+    + (t ? `<div class="sc-sub" style="margin-top:6px">Now ${tfmt(tideUnit() === "m" ? t.m : t.ft)}, ${t.rising ? "rising" : "falling"}. Dashed orange line: now.</div>` : "")
+    + `<div class="sc-src">Tide predictions for ${esc(sd?.tide_station || (tcState.area ? "Tsawwassen" : "Point Atkinson"))}, Canadian Hydrographic Service. The curve is smoothed between the highs and lows.</div>`;
+}
+export function openTideChart(areaIdx) {
+  const area = TIDE_AREAS[areaIdx];
+  if (!area || !lastTide) return;
+  closeStationChart();
+  const back = document.createElement("div");
+  back.className = "sc-back";
+  back.innerHTML = `<div class="sc-box" role="dialog" aria-modal="true" aria-label="Tide graph"><button class="sc-x" aria-label="Close">×</button><h3>${esc(area.title.replace(/^Tide · /, "Tide: ").replace("N Shore, Howe Sd", "North Shore and Howe Sound"))}</h3><div class="sc-body"></div></div>`;
+  back.addEventListener("click", (e) => {
+    if (e.target === back || e.target.closest(".sc-x")) return closeStationChart();
+    const d = e.target.closest("[data-day]");
+    if (d) { tcState.day = d.dataset.day; drawTideChart(); }
+  });
+  document.body.appendChild(back);
+  scOpen = back;
+  tcState = { area: areaIdx, day: bcDate(Date.now()) };
+  drawTideChart();
+  back.querySelector(".sc-x").focus();
+}
+// One listener for both pages: the ft | m switch (cards and graph) and
+// tapping a card for its graph.
+function redrawTides() {
+  if (lastTide) document.querySelectorAll(".tcards").forEach((el) => { if (el.querySelector(".tcard[data-tide]")) el.innerHTML = tideCardsHtml(lastTide.spots, lastTide.opts); });
+  drawTideChart();
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("click", (e) => {
+    const u = e.target.closest(".tunit [data-unit]");
+    if (u) { e.stopPropagation(); setTideUnit(u.dataset.unit); redrawTides(); return; }
+    const card = e.target.closest(".tcard[data-tide]");
+    if (card) openTideChart(Number(card.dataset.tide));
+  });
+  document.addEventListener("keydown", (e) => {
+    const card = (e.key === "Enter" || e.key === " ") && e.target.closest?.(".tcard[data-tide]");
+    if (card && !e.target.closest(".tunit")) { e.preventDefault(); openTideChart(Number(card.dataset.tide)); }
+  });
 }
 
 // Map only (Dec 10 2026, Guillermo): upstream stations for Boundary Bay,
