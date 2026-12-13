@@ -10,6 +10,9 @@
 //               (for the forecast at that hour)
 //     reportUrl the report Worker address (staging or production)
 //     spot      spot id to start on (optional)
+//     at        epoch ms of an hour the rider tapped on a spot card
+//               (optional): offered as the "When" choice when it is
+//               earlier today and not within the last half hour
 //     onSent    called with the report once the Worker accepts it
 
 // BC wall clock is fixed UTC-7 (year round since Nov 2026).
@@ -44,7 +47,7 @@ const CSS = `
 `;
 
 let el = null, ctx = null;
-const form = { spot: null, when: 0, speed: null, gust: null, dir: null, waves: null };
+const form = { spot: null, when: 0, speed: null, gust: null, dir: null, waves: null, weeds: null };
 const q = (id) => el.querySelector(`[data-f="${id}"]`);
 
 function ensure() {
@@ -66,6 +69,7 @@ function ensure() {
   <div class="lab">Gusts (knots, optional)</div><div class="chips big" data-f="gust"></div>
   <div class="lab">From (optional)</div><div class="chips" data-f="dir"></div>
   <div class="lab">Water (optional)</div><div class="chips" data-f="waves"></div>
+  <div class="lab">Weeds in the water (optional)</div><div class="chips" data-f="weeds"></div>
   <button class="send" type="button" data-f="send">Send report</button>
   <div class="msg" data-f="msg"></div>
 </div>`;
@@ -88,11 +92,15 @@ function chips(key, items, fmt = (x) => x) {
 function build() {
   const ids = (ctx.spots || []).map(s => s.id).filter(id => OSR_SHORT[id]);
   chips("spot", ids, (id) => OSR_SHORT[id]);
-  chips("when", [0, 30, 60, 120], (m) => m === 0 ? "Now" : m < 60 ? `${m} min ago` : `${m / 60}h ago`);
+  const hourLabel = (ms) => { const [H, M] = bcHM(ms).split(":").map(Number); return `${((H + 11) % 12) + 1}${M ? ":" + String(M).padStart(2, "0") : ""}${H < 12 ? "am" : "pm"}`; };
+  const whenItems = [0, 30, 60, 120];
+  if (ctx.atOk) whenItems.push("at");
+  chips("when", whenItems, (m) => m === "at" ? hourLabel(ctx.at) : m === 0 ? "Now" : m < 60 ? `${m} min ago` : `${m / 60}h ago`);
   chips("speed", [0, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 35], (k) => k === 0 ? "calm" : k === 35 ? "35+" : k);
   chips("gust", [10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 35, 40], (k) => k === 40 ? "40+" : k);
   chips("dir", DIRS8);
   chips("waves", ["flat", "chop", "waves", "good swell"]);
+  chips("weeds", ["none", "some", "lots"], (w) => w === "none" ? "no weeds" : w === "lots" ? "lots of weeds" : "some weeds");
   q("send").disabled = !form.spot || form.speed == null;
 }
 
@@ -100,7 +108,11 @@ export function openOsrForm(options) {
   ctx = options || {};
   ensure();
   if (ctx.spot && OSR_SHORT[ctx.spot]) form.spot = ctx.spot;
-  form.when = 0; form.speed = null; form.gust = null; form.dir = null; form.waves = null;
+  form.when = 0; form.speed = null; form.gust = null; form.dir = null; form.waves = null; form.weeds = null;
+  // A tapped hour from earlier today becomes its own "When" choice, picked.
+  const now = Date.now();
+  ctx.atOk = isFinite(ctx.at) && ctx.at < now - 30 * 60000 && bcDate(ctx.at) === bcDate(now);
+  if (ctx.atOk) form.when = "at";
   q("msg").textContent = "";
   build();
   el.classList.add("open");
@@ -109,7 +121,7 @@ export function openOsrForm(options) {
 export function closeOsrForm() { el?.classList.remove("open"); }
 
 async function send() {
-  const at = Date.now() - form.when * 60000;
+  const at = form.when === "at" ? ctx.at : Date.now() - form.when * 60000;
   const date = bcDate(at), time = bcHM(at);
   const fc = typeof ctx.forecast === "function" ? ctx.forecast() : ctx.forecast;
   const sd = fc?.spots?.find(s => s.id === form.spot);
@@ -120,14 +132,14 @@ async function send() {
     forecast_dir: h?.direction_label || null,
     actual_speed: form.speed,
     actual_gust: form.gust != null && form.gust > form.speed ? form.gust : null,
-    wind_dir: form.dir, wave_size: form.waves,
+    wind_dir: form.dir, wave_size: form.waves, weeds: form.weeds,
   };
   q("send").disabled = true; q("msg").textContent = "Sending…";
   try {
     const r = await fetch(ctx.reportUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(String(r.status));
     q("msg").textContent = "✅ Thanks! Your report is in.";
-    try { ctx.onSent?.({ spot: body.spot, date, time, speed: body.actual_speed, gust: body.actual_gust, dir: body.wind_dir, waves: body.wave_size, posted_at: new Date().toISOString() }); } catch { /* the report is in either way */ }
+    try { ctx.onSent?.({ spot: body.spot, date, time, speed: body.actual_speed, gust: body.actual_gust, dir: body.wind_dir, waves: body.wave_size, weeds: body.weeds, posted_at: new Date().toISOString() }); } catch { /* the report is in either way */ }
     setTimeout(closeOsrForm, 1200);
   } catch {
     q("msg").textContent = "Couldn't send it right now. Please try again in a minute.";

@@ -1363,9 +1363,17 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && reportMo
 
 // Delegated on document (not bound per-button) so it keeps working for
 // spot cards and tooltips re-rendered after every quick-pick/day change.
+// Dec 13 2026 (Guillermo: easier with gloves on): the hour's "Report
+// actual conditions" opens the same tap to pick pop up as the header and
+// the Now page (assets/osr.js), starting on that spot and hour. The old
+// typed form below is kept only as a fallback for an old cached osr.js.
 document.addEventListener("click", (e) => {
   const btn = e.target.closest(".report-trigger");
-  if (btn) openReportModal(btn.dataset);
+  if (!btn) return;
+  const ds = btn.dataset;
+  if (typeof openOsrForm === "function") {
+    openOsrForm({ spots: SPOTS, forecast: () => forecast, reportUrl: WORKER_URL, spot: ds.spot, at: ds.date && ds.time ? Date.parse(`${ds.date}T${ds.time}:00-07:00`) : NaN });
+  } else openReportModal(ds);
 });
 
 async function submitReport() {
