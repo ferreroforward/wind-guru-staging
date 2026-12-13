@@ -862,14 +862,15 @@ async function adminPage(request, env) {
 }
 
 // ======================= Email alerts (Oct 2026) =======================
-// Riders (friends only for now, behind an invite code) sign up on the page
+// Riders (open to everyone since Dec 13 2026; it was invite only before) sign up on the page
 // with an email and a few rules; a confirm link turns them on. A Cloudflare
 // cron trigger (every 10 minutes) checks the rules and sends one email per
 // rider with whatever fired, through Resend. Every email links to a manage
 // page that stops all alerts in one click.
 //
-// Setup (see worker/CHAT.md): secret RESEND_API_KEY, secret ALERT_INVITE
-// (the invite code), optional text vars ALERT_FROM and ALERT_SENDER_INFO,
+// Setup (see worker/CHAT.md): secret RESEND_API_KEY, optional text vars
+// ALERT_FROM, ALERT_SENDER_INFO and ALERT_CONFIRMS_PER_DAY (ALERT_INVITE is
+// no longer used and can be deleted),
 // and a cron trigger "*/10 * * * *" on this Worker.
 //
 // KV: sub:<id> { email, rules, confirmed, token, base, created },
@@ -893,7 +894,13 @@ const HOURLY_STATIONS = new Set(["was", "wgp", "wvf", "yvr", "46304", "46146", "
 // pick each one on its own.
 const UPSTREAM_ALERT = new Set(["cpmw1", "wez", "kbli", "46303", "wel"]);
 const FORECAST_PICKS = [8, 12, 18, 25];
-const ALERT_SIGNUPS_PER_DAY = 5;
+const ALERT_SIGNUPS_PER_DAY = 5;      // sign ups per visitor (IP) per day
+// Open sign up (Dec 13 2026) guards, so nobody can use the form to flood an
+// inbox or burn the Resend quota (free plan: 100 emails a day, alerts
+// included): at most 2 confirm emails to one address a day, and at most
+// ALERT_CONFIRMS_PER_DAY confirm emails a day in all.
+const ALERT_CONFIRMS_PER_EMAIL = 2;
+const ALERT_CONFIRMS_PER_DAY = 40;
 const MAX_RULES = 20;
 // Compass sectors for the optional direction (Oct 23 2026, Guillermo: north
 // and south alone don't fit most stations). A reading matches a sector when
@@ -1001,11 +1008,11 @@ function footerParts(env, manageUrl) {
   };
 }
 
-// POST /alerts/subscribe { email, invite, rules }
+// POST /alerts/subscribe { email, rules, website }  (website: a hidden
+// field people never see; a bot that fills it gets a quiet "ok", no email)
 async function alertsSubscribe(request, env, body) {
-  if (!env.RESEND_API_KEY || !env.ALERT_INVITE || !env.CHAT_KV) return json({ error: "Email alerts are not open yet.", code: "alerts_closed" }, 503, env);
-  const invite = typeof body?.invite === "string" ? body.invite.trim() : "";
-  if (!invite || !(await safeEqual(invite, env.ALERT_INVITE))) return json({ error: "That invite code doesn't match.", code: "invite" }, 403, env);
+  if (!env.RESEND_API_KEY || !env.CHAT_KV) return json({ error: "Email alerts are not open yet.", code: "alerts_closed" }, 503, env);
+  if (typeof body?.website === "string" && body.website.trim()) return json({ ok: true }, 200, env);
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   if (email.length > 200 || !/^[^\s@<>()",;]+@[^\s@<>()",;]+\.[a-z]{2,}$/.test(email)) return json({ error: "Please check the email address.", code: "email" }, 400, env);
   const rules = validRules(body?.rules);
@@ -1016,11 +1023,18 @@ async function alertsSubscribe(request, env, body) {
   const rKey = `ar:${now.date}:${visitor}`;
   const n = Number(await env.CHAT_KV.get(rKey)) || 0;
   if (n >= ALERT_SIGNUPS_PER_DAY) return json({ error: "That's enough sign ups for today, try again tomorrow.", code: "limit" }, 429, env);
+  const eDayKey = `ae:${now.date}:${(await sha256Hex(email)).slice(0, 24)}`;
+  const gKey = `ag:${now.date}`;
+  const [ne, ng] = (await Promise.all([env.CHAT_KV.get(eDayKey), env.CHAT_KV.get(gKey)])).map((v) => Number(v) || 0);
+  if (ne >= ALERT_CONFIRMS_PER_EMAIL) return json({ error: "We already sent a confirm email to that address today. Check your inbox and spam, or try again tomorrow.", code: "limit_email" }, 429, env);
+  if (ng >= (Number(env.ALERT_CONFIRMS_PER_DAY) || ALERT_CONFIRMS_PER_DAY)) return json({ error: "Lots of sign ups today! Please try again tomorrow.", code: "limit_global" }, 429, env);
   const id = randHex(8), token = randHex(16);
   const base = new URL(request.url).origin;
   await Promise.all([
     env.CHAT_KV.put(`sub:${id}`, JSON.stringify({ email, rules, confirmed: false, token, base, created: new Date().toISOString() }), { expirationTtl: 2 * 86400 }),
     env.CHAT_KV.put(rKey, String(n + 1), { expirationTtl: 2 * 86400 }),
+    env.CHAT_KV.put(eDayKey, String(ne + 1), { expirationTtl: 2 * 86400 }),
+    env.CHAT_KV.put(gKey, String(ng + 1), { expirationTtl: 2 * 86400 }),
   ]);
   const confirmUrl = `${base}/alerts/confirm?id=${id}&t=${token}`;
   const list = rules.map(ruleText);

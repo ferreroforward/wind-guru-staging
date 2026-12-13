@@ -50,7 +50,7 @@ When a rider says the forecast was wrong, the AI asks for spot, time and wind, t
 
 Keep in step: whenever a station is added to or removed from the dials or the map (assets/dials.js), update ALERT_STATIONS in worker/chat.js and the STATIONS list in the alerts card in index.html too (Guillermo, Dec 11 2026). Crescent Beach, Cherry Point, Saturna and Bellingham were added on Dec 11 2026; "All riding stations" leaves out the three upstream ones.
 
-Riders sign up on the page with an email, an invite code and up to 11 station alerts plus the triggers and the heads up. The sign up card only shows when the page is opened with `#alerts` at the end of the link. A confirm email turns them on. A cron trigger checks every 10 minutes and sends at most one email per alert per day, only in daylight (the forecast heads up goes around 7pm). Every email has a link to stop all alerts.
+Riders sign up on the page with an email (open to everyone since Dec 13 2026; no invite code) and up to 11 station alerts plus the triggers and the heads up. The sign up card only shows when the page is opened with `#alerts` at the end of the link. A confirm email turns them on. A cron trigger checks every 10 minutes and sends at most one email per alert per day, only in daylight (the forecast heads up goes around 7pm). Every email has a link to stop all alerts.
 
 The alerts:
 - A station reaches a wind speed: average wind, held for two readings in a row on stations that update more than once an hour (Jericho beach, Squamish terminal, Ferry Terminal, Point Atkinson, Squamish Airport). Hourly stations (Pam Rocks, Sand Heads, Vancouver Airport, the buoys) use one reading, which is already a 10 minute average. Pick one station or "All stations" (each station that reaches the speed gets its own line, once a day). Optional directions: tap any of the eight compass sectors (N, NE, E, SE, S, SW, W, NW; each takes the three nearest compass points, so NW is WNW, NW and NNW); several can be picked, none means any direction.
@@ -64,8 +64,8 @@ Setup:
 1. Resend (resend.com): create a free account, Domains > Add domain `alerts.ferreroforward.ca`. Resend lists a few DNS records.
 2. Namecheap: Domain List > ferreroforward.ca > Advanced DNS > add each record exactly as Resend shows it (they are all on the alerts subdomain, so the Microsoft 365 email records are not touched). Back in Resend, Verify.
 3. Resend: API Keys > Create, permission "Sending access", domain alerts.ferreroforward.ca. Copy it straight into Cloudflare, never into chat.
-4. Cloudflare, on the chat Worker (staging first, then production): Settings > Variables and Secrets > add Secret `RESEND_API_KEY` (the key) and Secret `ALERT_INVITE` (any invite code you choose to give friends).
+4. Cloudflare, on the chat Worker (staging first, then production): Settings > Variables and Secrets > add Secret `RESEND_API_KEY` (the key) (Before Dec 13 2026 there was also a Secret `ALERT_INVITE`; it is no longer used and can be deleted.) Sign up guards: 5 sign ups per visitor a day, 2 confirm emails per address a day, and 40 confirm emails a day in all (text variable `ALERT_CONFIRMS_PER_DAY` changes it), plus a hidden field that catches bots.
 5. Cloudflare, same Worker: Settings > Trigger Events (or Triggers) > Add > Cron Triggers > `*/10 * * * *`.
-6. Share the link with `#alerts` at the end, plus the invite code.
+6. Share the link with `#alerts` at the end.
 
 Optional text variables: `ALERT_FROM` (default `Wind Guru alerts <alerts@alerts.ferreroforward.ca>`) and `ALERT_SENDER_INFO` (the footer line). Before opening alerts to the public, the footer should include a mailing address (Canada's anti spam law).

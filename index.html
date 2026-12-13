@@ -592,7 +592,7 @@
   <div class="wl-row">
     <div class="wl-card wl-alerts-promo" id="alertsPromo">
       <h2 class="wl-h2">Email alerts</h2>
-      <p>A station reaches your speed, Porteau outflow, the Squamish go signal, or tomorrow looks good. Invite only for now.</p>
+      <p>A station reaches your speed, Porteau outflow, the Squamish go signal, or tomorrow looks good. Free, just your email.</p>
       <a href="#alerts" class="wl-pill-btn">Set up alerts</a>
     </div>
   <div class="support">
@@ -611,9 +611,9 @@
 
   <div class="alerts-card" id="alerts" style="display:none;">
     <h3>📧 Email alerts</h3>
-    <div class="ask-note" style="margin-top:0;">Invite only for now. At most one email per alert per day, only in daylight (the forecast heads up comes around 7pm). Every email has a link to stop them. We keep your email and your choices only to send these alerts.</div>
+    <div class="ask-note" style="margin-top:0;">Free for everyone. At most one email per alert per day, only in daylight (the forecast heads up comes around 7pm). Every email has a link to stop them. We keep your email and your choices only to send these alerts.</div>
     <form id="alertsForm">
-      <div class="row"><input type="email" id="alertsEmail" placeholder="Your email" autocomplete="email" required aria-label="Your email"><input type="text" id="alertsInvite" placeholder="Invite code" autocomplete="off" required aria-label="Invite code" style="flex:0 1 160px;min-width:120px;"></div>
+      <div class="row"><input type="email" id="alertsEmail" placeholder="Your email" autocomplete="email" required aria-label="Your email"><input type="text" id="alertsWebsite" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;"></div>
       <div class="group"><b>Station reaches a wind speed</b> <span class="ask-note">(average wind, held for two readings)</span>
         <div id="alertsStations"></div>
         <button type="button" class="light" id="alertsAddStation">+ Add a station</button>
@@ -2705,7 +2705,7 @@ if (CHAT_URL) {
     if (!rules.length) { status.textContent = "Pick at least one alert."; return; }
     btn.disabled = true; status.textContent = "Sending…";
     try {
-      const r = await fetch(`${CHAT_URL}/alerts/subscribe`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: document.getElementById("alertsEmail").value, invite: document.getElementById("alertsInvite").value, rules }) });
+      const r = await fetch(`${CHAT_URL}/alerts/subscribe`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: document.getElementById("alertsEmail").value, website: document.getElementById("alertsWebsite").value, rules }) });
       const j = await r.json().catch(() => ({}));
       status.textContent = r.ok ? "Check your email and tap the confirm link to turn your alerts on. (Look in spam if it's not there in a minute.)" : (j.error || "That didn't work, try again later.");
     } catch { status.textContent = "That didn't work, check your connection."; }
