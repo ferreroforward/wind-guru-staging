@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-13T18:12:10.668Z",
-  "generated_at_label": "Sun, Dec 13, 11:12 AM",
+  "generated_at": "2026-12-13T18:18:05.595Z",
+  "generated_at_label": "Sun, Dec 13, 11:18 AM",
   "models_used": [
     "HRRR 3km (NOAA), then GFS",
     "ECMWF 25km",
@@ -392,20 +392,20 @@
     },
     "porteau-cove": {
       "general": {
-        "sample_size": 13,
+        "sample_size": 14,
         "rider_reports": 0,
-        "live_checks": 13,
-        "avg_ratio": 2.15,
-        "multiplier": 1.43,
-        "note": "Based on 13 total data points (0 rider reports, 13 live-station checks): actual wind averaged 215% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 13 data points so far -- the raw ratio would be 215%, softened to a 143% multiplier until more reports come in."
+        "live_checks": 14,
+        "avg_ratio": 2.19,
+        "multiplier": 1.44,
+        "note": "Based on 14 total data points (0 rider reports, 14 live-station checks): actual wind averaged 219% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 14 data points so far -- the raw ratio would be 219%, softened to a 144% multiplier until more reports come in."
       },
       "calm": {
-        "sample_size": 5,
+        "sample_size": 6,
         "rider_reports": 0,
-        "live_checks": 5,
-        "avg_ratio": 3.87,
-        "multiplier": 1.36,
-        "note": "Based on 5 calm data points (0 rider reports, 5 live-station checks): actual wind averaged 387% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 5 data points so far -- the raw ratio would be 387%, softened to a 136% multiplier until more reports come in."
+        "live_checks": 6,
+        "avg_ratio": 3.67,
+        "multiplier": 1.38,
+        "note": "Based on 6 calm data points (0 rider reports, 6 live-station checks): actual wind averaged 367% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 6 data points so far -- the raw ratio would be 367%, softened to a 138% multiplier until more reports come in."
       },
       "outflow": {
         "sample_size": 4,
@@ -852,25 +852,25 @@
     }
   },
   "surface_observations": {
-    "updated_at": "2026-12-13T18:12:10.668Z",
+    "updated_at": "2026-12-13T18:18:05.595Z",
     "board_source_url": "https://wtfbc.ca/swob.php",
     "stations": [
       {
         "name": "Squamish terminal sensor (Kiteloop)",
         "source_url": "https://kiteloop.vercel.app/",
-        "observed_local_time": "11:08",
-        "observed_age_min": 4,
+        "observed_local_time": "11:13",
+        "observed_age_min": 5,
         "temp_c": null,
         "direction_label": "NNE",
-        "speed_kt": 5.9,
-        "gust_kt": 7.6,
+        "speed_kt": 6.1,
+        "gust_kt": 8.1,
         "source": "wind-guru"
       },
       {
         "name": "Pam Rocks (Howe Sound entrance)",
         "source_url": null,
         "observed_local_time": "10:00",
-        "observed_age_min": 72,
+        "observed_age_min": 78,
         "temp_c": null,
         "direction_label": "N",
         "speed_kt": 14,
@@ -881,7 +881,7 @@
         "name": "Jericho Sailing Centre (beach)",
         "source_url": "https://jsca.bc.ca/services/weather/",
         "observed_local_time": "11:00",
-        "observed_age_min": 13,
+        "observed_age_min": 18,
         "temp_c": null,
         "direction_label": "E",
         "speed_kt": 0.9,
@@ -892,7 +892,7 @@
         "name": "Sand Heads",
         "source_url": null,
         "observed_local_time": "10:00",
-        "observed_age_min": 73,
+        "observed_age_min": 78,
         "temp_c": null,
         "direction_label": "NE",
         "speed_kt": 6,
@@ -902,11 +902,11 @@
       {
         "name": "Tsawwassen Ferry Terminal",
         "source_url": null,
-        "observed_local_time": "10:00",
-        "observed_age_min": 72,
+        "observed_local_time": "11:00",
+        "observed_age_min": 18,
         "temp_c": null,
-        "direction_label": "E",
-        "speed_kt": 9.2,
+        "direction_label": "ENE",
+        "speed_kt": 7,
         "gust_kt": null,
         "source": "wind-guru"
       },
@@ -914,7 +914,7 @@
         "name": "Point Atkinson",
         "source_url": null,
         "observed_local_time": "10:00",
-        "observed_age_min": 73,
+        "observed_age_min": 79,
         "temp_c": null,
         "direction_label": "N",
         "speed_kt": 1,
@@ -924,19 +924,19 @@
       {
         "name": "Halibut Bank Buoy",
         "source_url": "https://weather.gc.ca/past_conditions/index_e.html?station=46146",
-        "observed_local_time": "10:00",
-        "observed_age_min": 72,
+        "observed_local_time": "11:00",
+        "observed_age_min": 18,
         "temp_c": null,
-        "direction_label": "NW",
-        "speed_kt": 6.5,
-        "gust_kt": 8.6,
+        "direction_label": "NNW",
+        "speed_kt": 7,
+        "gust_kt": 9.2,
         "source": "wind-guru"
       },
       {
         "name": "English Bay buoy",
         "source_url": "https://weather.gc.ca/past_conditions/index_e.html?station=46304",
         "observed_local_time": "11:00",
-        "observed_age_min": 12,
+        "observed_age_min": 18,
         "temp_c": null,
         "direction_label": "N",
         "speed_kt": 7,
@@ -956,11 +956,11 @@
       {
         "name": "Squamish Airport",
         "source_url": "https://dd.weather.gc.ca/today/observations/swob-ml/latest/CWSK-AUTO-minute-swob.xml",
-        "observed_local_time": "11:12 am",
+        "observed_local_time": "11:16 am",
         "temp_c": 0,
-        "direction_label": "NW",
-        "speed_kt": 2,
-        "gust_kt": null,
+        "direction_label": "NNW",
+        "speed_kt": 1,
+        "gust_kt": 2,
         "source": "wtfbc"
       },
       {
@@ -984,7 +984,7 @@
     }
   },
   "howe_sound_pressure": {
-    "updated_at": "2026-12-13T18:12:10.668Z",
+    "updated_at": "2026-12-13T18:18:05.595Z",
     "source": "EC SWOB hourly sea level pressure (0.1 hPa)",
     "observed": [
       {
@@ -27249,7 +27249,7 @@
         "checked_hour": "2026-12-13T11:00",
         "station": "Pam Rocks (Howe Sound entrance)",
         "observed_local_time": "10:00",
-        "observed_age_min": 72,
+        "observed_age_min": 78,
         "forecasted_kt": 2.2,
         "live_kt": 14,
         "live_gust_kt": null,
@@ -102103,20 +102103,7 @@
           }
         }
       ],
-      "live_check": {
-        "checked_hour": "2026-12-13T11:00",
-        "station": "Tsawwassen Ferry Terminal",
-        "observed_local_time": "10:00",
-        "observed_age_min": 72,
-        "forecasted_kt": 7.3,
-        "live_kt": 9.2,
-        "live_gust_kt": null,
-        "live_direction": "E",
-        "error_pct": 26,
-        "mismatch": true,
-        "regime": "mixed",
-        "reasoning": "Forecast showed calm/mixed but live wind is running well above that — likely an unmodeled local effect or a synoptic push none of the current signals caught."
-      },
+      "live_check": null,
       "tide_station": "Tsawwassen",
       "tide_extremes": [
         {
