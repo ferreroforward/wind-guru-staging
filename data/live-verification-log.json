@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-13T19:18:17.295Z",
+  "updated_at": "2026-12-14T17:47:42.981Z",
   "entries": [
     {
       "spot": "boundary-bay",
@@ -96,6 +96,19 @@
       "station": "White Rock, BC",
       "reasoning": "Forecast showed calm/mixed and live wind came in lighter still — models were on the right track, just a bit high.",
       "checked_at": "2026-08-15T03:05:00.396Z"
+    },
+    {
+      "spot": "erwin-park",
+      "time": "2026-12-14T10:00",
+      "forecasted": 7.6,
+      "actual": 18.1,
+      "ratio": 2.3815789473684212,
+      "source": "live-station",
+      "station": "Point Atkinson",
+      "regime": "outflow",
+      "mismatch": true,
+      "reasoning": "Forecast called outflow but under-shot it — the real pressure gradient may be stronger than the reference stations captured.",
+      "checked_at": "2026-12-14T17:47:42.981Z"
     },
     {
       "spot": "erwin-park",
@@ -1096,6 +1109,19 @@
     },
     {
       "spot": "garry-point",
+      "time": "2026-12-14T10:00",
+      "forecasted": 15.4,
+      "actual": 15,
+      "ratio": 0.974025974025974,
+      "source": "live-station",
+      "station": "Sand Heads",
+      "regime": "synoptic",
+      "mismatch": false,
+      "reasoning": null,
+      "checked_at": "2026-12-14T17:47:42.981Z"
+    },
+    {
+      "spot": "garry-point",
       "time": "2026-12-13T10:00",
       "forecasted": 8.4,
       "actual": 8.9,
@@ -1602,17 +1628,17 @@
       "checked_at": "2026-09-11T03:53:55.557Z"
     },
     {
-      "spot": "garry-point",
-      "time": "2026-09-08T17:00",
-      "forecasted": 13.7,
-      "actual": 7,
-      "ratio": 0.5109489051094891,
+      "spot": "tsawwassen-south",
+      "time": "2026-12-14T10:00",
+      "forecasted": 13.8,
+      "actual": 16.7,
+      "ratio": 1.2101449275362317,
       "source": "live-station",
-      "station": "Sand Heads",
-      "regime": "thermal",
+      "station": "Tsawwassen Ferry Terminal",
+      "regime": "synoptic",
       "mismatch": true,
-      "reasoning": "Forecast called a thermal that came in weaker than shown — possible early suppression (heat, high cloud) or the gradient not fully developing. This hour already had a rider-feedback adjustment applied.",
-      "checked_at": "2026-09-09T00:24:07.187Z"
+      "reasoning": "Synoptic regime, but the magnitude missed — model agreement was 79%, so spread between models likely explains some of the gap.",
+      "checked_at": "2026-12-14T17:47:42.981Z"
     },
     {
       "spot": "tsawwassen-south",
@@ -2237,6 +2263,19 @@
       "mismatch": true,
       "reasoning": "Forecast showed calm/mixed and live wind came in lighter still — models were on the right track, just a bit high.",
       "checked_at": "2026-08-29T20:09:05.755Z"
+    },
+    {
+      "spot": "jericho-spanish-banks",
+      "time": "2026-12-14T10:00",
+      "forecasted": 12.9,
+      "actual": 6.1,
+      "ratio": 0.4728682170542635,
+      "source": "live-station",
+      "station": "Jericho Sailing Centre (beach)",
+      "regime": "mixed",
+      "mismatch": true,
+      "reasoning": "Forecast showed calm/mixed and live wind came in lighter still — models were on the right track, just a bit high. This hour already had a rider-feedback adjustment applied.",
+      "checked_at": "2026-12-14T17:47:42.981Z"
     },
     {
       "spot": "jericho-spanish-banks",

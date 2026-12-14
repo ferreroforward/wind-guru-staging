@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T19:18:17.195Z",
+  "generated_at": "2026-12-14T17:47:42.861Z",
   "min_samples": 2,
   "min_rider_reports": 5,
   "min_rider_days": 2,
@@ -25,20 +25,20 @@
     },
     "porteau-cove": {
       "general": {
-        "sample_size": 14,
+        "sample_size": 15,
         "rider_reports": 0,
-        "live_checks": 14,
+        "live_checks": 15,
         "avg_ratio": 2.19,
         "multiplier": 1.44,
-        "note": "Based on 14 total data points (0 rider reports, 14 live-station checks): actual wind averaged 219% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 14 data points so far -- the raw ratio would be 219%, softened to a 144% multiplier until more reports come in."
+        "note": "Based on 15 total data points (0 rider reports, 15 live-station checks): actual wind averaged 219% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 15 data points so far -- the raw ratio would be 219%, softened to a 144% multiplier until more reports come in."
       },
       "calm": {
-        "sample_size": 6,
+        "sample_size": 7,
         "rider_reports": 0,
-        "live_checks": 6,
-        "avg_ratio": 3.67,
-        "multiplier": 1.38,
-        "note": "Based on 6 calm data points (0 rider reports, 6 live-station checks): actual wind averaged 367% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 6 data points so far -- the raw ratio would be 367%, softened to a 138% multiplier until more reports come in."
+        "live_checks": 7,
+        "avg_ratio": 3.41,
+        "multiplier": 1.39,
+        "note": "Based on 7 calm data points (0 rider reports, 7 live-station checks): actual wind averaged 341% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 7 data points so far -- the raw ratio would be 341%, softened to a 139% multiplier until more reports come in."
       },
       "outflow": {
         "sample_size": 4,
@@ -124,11 +124,6 @@
   "direction": {
     "match_deg": 45,
     "spots": {
-      "boundary-bay": {
-        "reports": 1,
-        "matched": 0,
-        "hit_rate": 0
-      },
       "jericho-spanish-banks": {
         "reports": 1,
         "matched": 1,
