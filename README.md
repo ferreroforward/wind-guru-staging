@@ -856,11 +856,12 @@ reach the issue.
 Per Guillermo (Oct 2026). The causeway runs east to west and is ridden on
 both sides. South side (the usual one): S and SW are onshore and can be
 great; SE works but is gusty; W is side shore on both sides; NW and N are
-offshore there, advanced riders only. North
-side: the opposite (NNW is onshore), but it needs at least 10ft of tide (it
-dries below that) and there's little room to launch a kite, so it's rarely
-used. The spot is rated advanced either way: high consequences for a
-beginner if things go wrong, kiting most. The forecast itself is unchanged.
+offshore there (the danger case: a rider can be blown out). North
+side: the opposite (NNW is onshore), but it needs at least 12ft of tide
+(Dec 14 2026, was 10ft; too low to foil below that) and there's little room
+to launch a kite, so it's rarely used. South side tide: about 10ft to foil;
+6 to 8ft is borderline (swim out to the channel, stay as far west as
+possible). The forecast itself is unchanged.
 The favorable arc now runs from SE round through W to N (W and SE were
 flagged before), and `sides.sectors` in spots.js drives a card line and a
 popup line that say which side works each hour and whether the north side

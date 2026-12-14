@@ -1340,7 +1340,7 @@ function sideVerdict(sp, h) {
   const min = sd.northMinTideFt, ft = h.tide?.level_ft;
   const tideOk = ft != null && ft >= min;
   const northText = ft == null ? `; north side onshore, needs ${min}ft+ of tide`
-    : tideOk ? `; north side onshore (tide ${ft}ft)` : `; north side onshore but dry (tide ${ft}ft, needs ${min}ft+)`;
+    : tideOk ? `; north side onshore (tide ${ft}ft)` : `; north side onshore but the tide is too low to foil (tide ${ft}ft, needs ${min}ft+)`;
   return { key: sec.key, text: sec.text + northText, tideOk };
 }
 
@@ -1386,7 +1386,7 @@ function sideLineForDay(sp, hours) {
     if (!sec?.northOnshore) return `${base} ${span(r.hours)} (${dirs}).`;
     const ok = r.hours.filter(h => h.tide?.level_ft != null && h.tide.level_ft >= min);
     const northText = ok.length ? `; north side onshore, tide ${min}ft+ ${ok.length > 1 ? `from ${span(ok)}` : `at ${span(ok)}`}`
-      : `; north side onshore but the tide stays under ${min}ft (dry)`;
+      : `; north side onshore but the tide stays under ${min}ft (too low to foil)`;
     return `${base}, ${span(r.hours)} (${dirs})${northText}.`;
   });
   return `<div class="tide-line">↔️ ${parts.join(" ")}</div>`;

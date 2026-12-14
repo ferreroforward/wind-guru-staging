@@ -10,7 +10,7 @@
 import { BC_TZ, probabilityInRange, daylightWindow, isDaylightHour } from "../assets/rules.js";
 import { inSector } from "../assets/spots.js";
 
-const LEGEND = "Each hour: time, direction and speed (knots, g = gust), odds of 12kt or more, regime, waves, tide height in ft with r rising or f falling. OUTFLOW NOT RIDDEN = Squamish outflow, never recommend. OFF DIR = direction does not work at that spot. SIDE = which side of the Tsawwassen causeway works that hour (the same verdict the page shows).";
+const LEGEND = "Each hour: time, direction and speed (knots, g = gust), odds of 12kt or more (then 18kt+ N% once 12kt odds reach 20%, and 25kt+ N% once 18kt odds reach 20%), regime, waves, tide height in ft with r rising or f falling. OUTFLOW NOT RIDDEN = Squamish outflow, never recommend. OFF DIR = direction does not work at that spot. SIDE = which side of the Tsawwassen causeway works that hour (the same verdict the page shows).";
 
 // Which side of the Tsawwassen causeway works (Dec 11 2026, from the AI
 // feedback review: the chat called a WNW wind north side only and gave no
@@ -23,7 +23,7 @@ function sideNote(sc, h) {
   if (!sec) return sd.otherText;
   if (!sec.northOnshore) return sec.text;
   const min = sd.northMinTideFt, ft = h.tide?.level_ft;
-  return sec.text + (ft == null ? `; north side onshore, needs ${min}ft+ of tide` : ft >= min ? `; north side onshore (tide ${ft}ft)` : `; north side onshore but dry (tide ${ft}ft, needs ${min}ft+)`);
+  return sec.text + (ft == null ? `; north side onshore, needs ${min}ft+ of tide` : ft >= min ? `; north side onshore (tide ${ft}ft)` : `; north side onshore but the tide is too low to foil (tide ${ft}ft, needs ${min}ft+)`);
 }
 
 function pacificDate(d, addDays = 0) {
@@ -47,7 +47,15 @@ const r0 = (x) => (x == null ? "?" : Math.round(x));
 
 function hourLine(h, sc) {
   const p = probabilityInRange(h, 12).probability;
-  const parts = [`${hourText(h)} ${h.direction_label ?? ""} ${r0(h.speed_kt)}${h.gust_kt != null ? "g" + r0(h.gust_kt) : ""} ${p}%`];
+  // Riders ask for their own number ("need 18+ knots", Dec 14 2026 review):
+  // the stronger odds only when they matter, to keep the snapshot small.
+  let odds = `${p}%`;
+  if (p >= 20) {
+    const p18 = probabilityInRange(h, 18).probability;
+    odds += `, 18kt+ ${p18}%`;
+    if (p18 >= 20) odds += `, 25kt+ ${probabilityInRange(h, 25).probability}%`;
+  }
+  const parts = [`${hourText(h)} ${h.direction_label ?? ""} ${r0(h.speed_kt)}${h.gust_kt != null ? "g" + r0(h.gust_kt) : ""} ${odds}`];
   if (h.regime) parts.push(h.regime);
   if (h.mos_used) parts.push("learned");
   if (h.mos?.flow && h.mos?.station_kt != null) parts.push(`${h.mos.station} ${r0(h.mos.station_kt)} ${h.mos.flow}${h.mos.works ? " works" : ""}`);

@@ -576,7 +576,7 @@ export const SPOTS = [
     // The causeway runs east to west and is ridden on both sides (Guillermo,
     // Oct 2026). South side (the usual one): S and SW are onshore and can be
     // great; SE works but is gusty; W is side shore on both sides. North side:
-    // NW and N are onshore there, but it needs 10ft+ of tide (dries below
+    // NW and N are onshore there, but it needs 12ft+ of tide (Dec 14 2026, was 10ft; too low to foil below
     // that) and there's little room to launch a kite, so it's rarely used.
     // Dec 2 2026 (Guillermo): N, NE and NW are offshore on the south side and
     // that is the one dangerous case here (on a kite you can be blown out and
@@ -595,7 +595,7 @@ export const SPOTS = [
         { dir: [285, 30], key: "off", text: "South side offshore (N, NW): you can be blown out and not get back, especially on a kite", northOnshore: true },
         { dir: [31, 69], key: "ne", text: "NE: offshore on the south side, you can be blown out and not get back, especially on a kite" },
       ],
-      northMinTideFt: 10,
+      northMinTideFt: 12, // Guillermo, Dec 14 2026 (was 10)
       otherText: "Wind along the causeway, not a usual direction here",
     },
     // EC's Tsawwassen Ferry Terminal station, right at the causeway, per
@@ -609,7 +609,7 @@ export const SPOTS = [
     thermal: { enabled: false },
     outflow: { enabled: false },
     direction_note: "The causeway runs east to west and can be ridden on both sides. South side (most common): S and SW are onshore and can be great; SE works but is gusty; E and W are side shore. N, NE and NW are offshore on the south side: that's the danger here, you can be blown out and not get back to shore, especially on a kite. North side: NW and N are onshore there; rarely used.",
-    tide_note: "South side isn't foilable below about 8ft of tide. North side needs at least 10ft (it dries below that) and has little room to launch a kite."
+    tide_note: "South side: about 10ft of tide to foil; 6 to 8ft is borderline (swim out to the channel and stay as far west as possible). North side needs at least 12ft (too low to foil below that) and has little room to launch a kite."
   },
   {
     // Corrected location (was a placeholder guess at Point Roberts, ~45km

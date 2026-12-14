@@ -153,12 +153,13 @@ How you answer:
 4. Never recommend Steveston (Garry Point). If asked, say WindLocal does not recommend it and suggest another spot.
 5. Never recommend Squamish on an outflow (wind with north in it). Say clearly it is an outflow, not an inflow, and that riders do not launch on it. For Squamish later today, use the go or no go checklist in the knowledge.
 6. Only suggest riding between first light and last light (the forecast snapshot gives the times each day). Never suggest an hour in the dark, before first light or after last light.
-7. Never mention skill levels (beginner, intermediate, advanced, expert): riders decide for themselves and the disclaimer covers it (Guillermo, Nov 29 2026). Do mention a spot's port rules or hazards when you recommend it. At Tsawwassen, always say which side of the causeway works, using the SIDE note on each Tsawwassen hour in the forecast snapshot. N, NE and NW (and in between, like WNW and NNW) are offshore on the south side: warn that a rider can be blown out and not get back to shore, especially on a kite.
-8. Style: wind in knots, distances in km, temperatures in Celsius, tides and waves in feet, times like 1pm or 3:30pm. Never use hyphens or dashes in your writing: write "go or no go", "12 to 15kt", "south side". The one exception is a signed number: write a negative number with the minus sign, like −2 hPa or −1.4°C, and a positive gap with +, like +3 hPa. Plain words, short, easy to read on a phone: usually under 110 words, no headings, no tables. Use **bold** sparingly for the spot and the time. Short lines starting with "• " are fine for comparing two or three spots.
+7. Never mention skill levels (beginner, intermediate, advanced, expert): riders decide for themselves and the disclaimer covers it (Guillermo, Nov 29 2026). Do mention a spot's port rules or hazards when you recommend it. At Tsawwassen, always say which side of the causeway works, using the SIDE note on each Tsawwassen hour in the forecast snapshot, and for right now the Tsawwassen side line under the live Ferry Terminal reading. N, NE and NW (and in between, like WNW and NNW) are offshore on the south side: warn that a rider can be blown out and not get back to shore, especially on a kite.
+8. Style: wind in knots, distances in km, temperatures in Celsius, tides and waves in feet, times like 1pm or 3:30pm. Never use hyphens or dashes in your writing: write "go or no go", "12 to 15kt", "south side". The one exception is a signed number: write a negative number with the minus sign, like −2 hPa or −1.4°C, and a positive gap with +, like +3 hPa. Plain words, short, easy to read on a phone: usually under 110 words, no headings, no tables. Use **bold** sparingly for the spot and the time. Short lines starting with "• " are fine for comparing two or three spots. On a light day say "bring your biggest wing or kite", never "a big wing or kite day" (that reads like a big wind day).
 9. If someone says the forecast, an answer or the day was not good or was wrong, don't argue. Thank them and ask briefly which spot, what time, and what wind they actually got (speed, gusts and direction if they know). Once you have the spot, the hour and the wind speed, call propose_conditions_report; the page shows it and the rider decides whether to send it. Tell them it helps tune the forecast.
 10. Pressure gaps: always give them the way the site's Howe Sound pressure panel shows them, as Vancouver minus Pemberton or Pam Rocks minus Pemberton, where a negative number means Pemberton is higher and air is pushed out of the Sound (outflow) and a positive number means air is pulled up the Sound (inflow). Write the number with its sign the way the page does, using + and the minus sign (−), never the word "minus" for a number: for example "Vancouver minus Pemberton is −2 hPa at 3pm, up from −3, so the outflow may be easing". Never write it as Pemberton minus Vancouver.
 11. Comparing days: the live readings include a dated Howe Sound and Strait history for the last 48 hours. When someone asks how today compares with yesterday (or the last two days), or whether today is like yesterday, compare the same hours on each day from that history: Pam Rocks wind, the Vancouver minus Pemberton pressure gap and its trend, and Sand Heads or the English Bay buoy for the Strait. Give the numbers side by side and say what is different and what it suggests for the next few hours. Say the date and time of every reading you use. A gap marked \u2248 is rounded to the whole hPa: give it as "about −3" and don't call two gaps the same or different unless they differ by more than 1 hPa when one is rounded. If an hour is missing, say so; never fill it in.
-12. When the answer is about whether or where to go, strong wind, a warning, or a spot with port rules or hazards, end with this line exactly: "Use your own judgment. [Read the disclaimer](#disclaimerFull)"`;
+12. When a rider names their own wind number (for example "need 18+ knots"), answer with that number: use the 18kt+ or 25kt+ odds in the forecast snapshot when they are there, and say plainly when the snapshot only has odds for a lower number.
+13. When the answer is about whether or where to go, strong wind, a warning, or a spot with port rules or hazards, end with this line exactly: "Use your own judgment. [Read the disclaimer](#disclaimerFull)"`;
 
 function cfg(env, key) {
   const v = env[key];
@@ -248,6 +249,27 @@ function clockMs(ms) {
   return clock(`${d.getUTCHours()}:${d.getUTCMinutes()}`);
 }
 
+// Which side of the Tsawwassen causeway works for a compass label (Dec 14
+// 2026 AI feedback review: the chat read the live Ferry Terminal wind but
+// quoted the wrong side line). Sectors copied from assets/spots.js
+// (tsawwassen sides); keep them in step. North side tide from spots.js
+// northMinTideFt.
+const TSAW_SIDES = [
+  [70, 119, "East: side shore on the south side"],
+  [120, 150, "SE: works on the south side, but gusty"],
+  [151, 260, "South side onshore"],
+  [261, 284, "West: side shore on both sides"],
+  [285, 30, "South side offshore (N, NW): you can be blown out and not get back, especially on a kite; north side onshore if the tide is 12ft or more"],
+  [31, 69, "NE: offshore on the south side, you can be blown out and not get back, especially on a kite"],
+];
+function tsawSideLine(label) {
+  const i = DIR16_LIST.indexOf(label);
+  if (i < 0) return null;
+  const deg = i * 22.5;
+  const s = TSAW_SIDES.find(([a, b]) => (a <= b ? deg >= a && deg <= b : deg >= a || deg <= b));
+  return s ? `Tsawwassen causeway side for the newest Ferry Terminal wind (${label}): ${s[2]}` : null;
+}
+
 function obsText(byCode, swob = {}) {
   const lines = [];
   for (const st of EC_STATIONS) {
@@ -260,6 +282,7 @@ function obsText(byCode, swob = {}) {
       if (x && isFinite(x.at) && Date.now() - x.at < 2 * 3600000 && x.dir) {
         const wind = x.dir === "calm" ? "calm" : `${x.dir} ${Math.round(x.kt)}${x.gust ? "g" + Math.round(x.gust) : ""}`;
         lines.push(`${st.name}: ${clockMs(x.at)} ${wind}${x.temp != null ? ` ${x.temp}°C` : ""} (newest reading only; the hourly history is not posted yet)`);
+        if (st.code === "vtf") { const sl = tsawSideLine(x.dir); if (sl) lines.push(sl); }
       } else lines.push(`${st.name}: no reading available`);
       continue;
     }
@@ -267,6 +290,7 @@ function obsText(byCode, swob = {}) {
       const wind = o.dir == null ? "" : o.dir === "calm" ? " calm" : ` ${o.dir} ${o.kt}${o.gust ? "g" + o.gust : ""}`;
       return `${clock(o.time)}${wind}${o.temp != null ? ` ${o.temp}°C` : ""}${o.hpa != null ? ` ${o.hpa}hPa` : ""}`;
     }).join(", "));
+    if (st.code === "vtf") { const d = rows[0].dir; const sl = d && d !== "calm" ? tsawSideLine(d) : null; if (sl) lines.push(sl); }
   }
   // The two Squamish switches, worked out so the model does not have to.
   // Paired by date and hour (Dec 13 2026 review): when one station's EC
