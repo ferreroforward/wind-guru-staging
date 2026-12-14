@@ -9,6 +9,7 @@ name = "wind-guru-reports"
 main = "index.js"
 compatibility_date = "2026-09-19"
 workers_dev = true
+preview_urls = false  # no extra preview address per version (matches production, Dec 14 2026)
 keep_vars = true   # keep any plain variables set in the Cloudflare dashboard
 
 [build]
