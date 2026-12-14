@@ -1,5 +1,5 @@
 {
-  "version": "b50d04f",
-  "message": "Review fixes: stale forecast warning shows again; report worker only takes the site's own reports (plus an hourly cap and a bot field) and lists open, non test ones; riding hours start at first light; picks and headline only look ahead today; Vancouver minus Pemberton wording on the Porteau lines; one outflow band for both pages; chat pairs pressure readings by date; Now page never reloads during a report; Steveston can be reported from its own hour; a missing map library keeps the saved forecast; no skill levels in spots or data; tides follow ft | m; alert sign ups need the site's origin, plus addresses share the cap, no Squamish outflow emails from All riding stations; old report form removed; leftover text",
-  "deployed_at": "2026-12-13T19:17:05Z"
+  "version": "926227d",
+  "message": "AI feedback review Dec 14: 18kt+ and 25kt+ odds in the AI snapshot (rule 12: answer with the rider's own number); Tsawwassen side line under the live Ferry Terminal reading; Tsawwassen tides from Guillermo (south side about 10ft, 6 to 8ft borderline; north side 12ft, was 10ft; 'too low to foil' instead of 'dry'; E side shore on the south side); 'bring your biggest wing or kite' on light days",
+  "deployed_at": "2026-12-14T17:47:47Z"
 }
