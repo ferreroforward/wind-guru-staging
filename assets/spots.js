@@ -588,12 +588,14 @@ export const SPOTS = [
     favorable_deg: [[70, 30]],
     sides: {
       sectors: [
-        { dir: [70, 119], key: "east", text: "East: side shore on the south side" },
-        { dir: [120, 150], key: "se", text: "SE: works on the south side, but gusty" },
-        { dir: [151, 260], key: "south", text: "South side onshore" },
-        { dir: [261, 284], key: "west", text: "West: side shore on both sides" },
-        { dir: [285, 30], key: "off", text: "South side offshore (N, NW): you can be blown out and not get back, especially on a kite", northOnshore: true },
-        { dir: [31, 69], key: "ne", text: "NE: offshore on the south side, you can be blown out and not get back, especially on a kite" },
+        // Dec 15 2026 (Guillermo): describe what the wind does on each side and
+        // let riders choose; never pick a side for them.
+        { dir: [70, 119], key: "east", text: "E: side shore on the south side" },
+        { dir: [120, 150], key: "se", text: "SE: side onshore on the south side, gusty" },
+        { dir: [151, 260], key: "south", text: "S to SW: onshore on the south side" },
+        { dir: [261, 284], key: "west", text: "W: side shore on both sides" },
+        { dir: [285, 30], key: "off", text: "N to NW: offshore on the south side (you can be blown out and not get back, especially on a kite), onshore on the north side", northOnshore: true },
+        { dir: [31, 69], key: "ne", text: "NE: offshore on the south side (you can be blown out and not get back, especially on a kite)" },
       ],
       northMinTideFt: 12, // Guillermo, Dec 14 2026 (was 10)
       otherText: "Wind along the causeway, not a usual direction here",
@@ -608,7 +610,7 @@ export const SPOTS = [
     mos: { point: "tsaw", offsetKt: 0 },
     thermal: { enabled: false },
     outflow: { enabled: false },
-    direction_note: "The causeway runs east to west and can be ridden on both sides. South side (most common): S and SW are onshore and can be great; SE works but is gusty; E and W are side shore. N, NE and NW are offshore on the south side: that's the danger here, you can be blown out and not get back to shore, especially on a kite. North side: NW and N are onshore there; rarely used.",
+    direction_note: "The causeway runs east to west and can be ridden on both sides. South side: S and SW are onshore; SE is side onshore and gusty; E and W are side shore. N, NE and NW are offshore on the south side: that's the danger here, you can be blown out and not get back to shore, especially on a kite. North side: NW and N are onshore there, rideable with 12ft or more of tide.",
     tide_note: "South side: about 10ft of tide to foil; 6 to 8ft is borderline (swim out to the channel and stay as far west as possible). North side needs at least 12ft (too low to foil below that) and has little room to launch a kite."
   },
   {

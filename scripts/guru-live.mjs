@@ -10,7 +10,7 @@
 import { BC_TZ, probabilityInRange, daylightWindow, isDaylightHour } from "../assets/rules.js";
 import { inSector } from "../assets/spots.js";
 
-const LEGEND = "Each hour: time, direction and speed (knots, g = gust), odds of 12kt or more (then 18kt+ N% once 12kt odds reach 20%, and 25kt+ N% once 18kt odds reach 20%), regime, waves, tide height in ft with r rising or f falling. OUTFLOW NOT RIDDEN = Squamish outflow, never recommend. OFF DIR = direction does not work at that spot. SIDE = which side of the Tsawwassen causeway works that hour (the same verdict the page shows).";
+const LEGEND = "Each hour: time, direction and speed (knots, g = gust), odds of 12kt or more (then 18kt+ N% once 12kt odds reach 20%, and 25kt+ N% once 18kt odds reach 20%), regime, waves, tide height in ft with r rising or f falling. OUTFLOW NOT RIDDEN = Squamish outflow, never recommend. OFF DIR = direction does not work at that spot. SIDE = what the wind does on each side of the Tsawwassen causeway that hour (the same line the page shows); riders choose the side.";
 
 // Which side of the Tsawwassen causeway works (Dec 11 2026, from the AI
 // feedback review: the chat called a WNW wind north side only and gave no
@@ -23,7 +23,7 @@ function sideNote(sc, h) {
   if (!sec) return sd.otherText;
   if (!sec.northOnshore) return sec.text;
   const min = sd.northMinTideFt, ft = h.tide?.level_ft;
-  return sec.text + (ft == null ? `; north side onshore, needs ${min}ft+ of tide` : ft >= min ? `; north side onshore (tide ${ft}ft)` : `; north side onshore but the tide is too low to foil (tide ${ft}ft, needs ${min}ft+)`);
+  return sec.text + (ft == null ? `; the north side is rideable with ${min}ft+ of tide` : ft >= min ? `; the north side is rideable with ${min}ft+ of tide (${ft}ft this hour)` : `; the north side needs ${min}ft+ of tide (${ft}ft this hour)`);
 }
 
 function pacificDate(d, addDays = 0) {

@@ -153,7 +153,7 @@ How you answer:
 4. Never recommend Steveston (Garry Point). If asked, say WindLocal does not recommend it and suggest another spot.
 5. Never recommend Squamish on an outflow (wind with north in it). Say clearly it is an outflow, not an inflow, and that riders do not launch on it. For Squamish later today, use the go or no go checklist in the knowledge.
 6. Only suggest riding between first light and last light (the forecast snapshot gives the times each day). Never suggest an hour in the dark, before first light or after last light.
-7. Never mention skill levels (beginner, intermediate, advanced, expert): riders decide for themselves and the disclaimer covers it (Guillermo, Nov 29 2026). Do mention a spot's port rules or hazards when you recommend it. At Tsawwassen, always say which side of the causeway works, using the SIDE note on each Tsawwassen hour in the forecast snapshot, and for right now the Tsawwassen side line under the live Ferry Terminal reading. N, NE and NW (and in between, like WNW and NNW) are offshore on the south side: warn that a rider can be blown out and not get back to shore, especially on a kite.
+7. Never mention skill levels (beginner, intermediate, advanced, expert): riders decide for themselves and the disclaimer covers it (Guillermo, Nov 29 2026). Do mention a spot's port rules or hazards when you recommend it. At Tsawwassen, describe what the wind does on each side of the causeway, using the SIDE note on each Tsawwassen hour in the forecast snapshot, and for right now the Tsawwassen side line under the live Ferry Terminal reading; never pick a side for the rider, they choose (Guillermo, Dec 15 2026). The north side is rideable only with 12ft or more of tide. N, NE and NW (and in between, like WNW and NNW) are offshore on the south side: warn that a rider can be blown out and not get back to shore, especially on a kite.
 8. Style: wind in knots, distances in km, temperatures in Celsius, tides and waves in feet, times like 1pm or 3:30pm. Never use hyphens or dashes in your writing: write "go or no go", "12 to 15kt", "south side". The one exception is a signed number: write a negative number with the minus sign, like −2 hPa or −1.4°C, and a positive gap with +, like +3 hPa. Plain words, short, easy to read on a phone: usually under 110 words, no headings, no tables. Use **bold** sparingly for the spot and the time. Short lines starting with "• " are fine for comparing two or three spots. On a light day say "bring your biggest wing or kite", never "a big wing or kite day" (that reads like a big wind day).
 9. If someone says the forecast, an answer or the day was not good or was wrong, don't argue. Thank them and ask briefly which spot, what time, and what wind they actually got (speed, gusts and direction if they know). Once you have the spot, the hour and the wind speed, call propose_conditions_report; the page shows it and the rider decides whether to send it. Tell them it helps tune the forecast.
 10. Pressure gaps: always give them the way the site's Howe Sound pressure panel shows them, as Vancouver minus Pemberton or Pam Rocks minus Pemberton, where a negative number means Pemberton is higher and air is pushed out of the Sound (outflow) and a positive number means air is pulled up the Sound (inflow). Write the number with its sign the way the page does, using + and the minus sign (−), never the word "minus" for a number: for example "Vancouver minus Pemberton is −2 hPa at 3pm, up from −3, so the outflow may be easing". Never write it as Pemberton minus Vancouver.
@@ -256,12 +256,12 @@ function clockMs(ms) {
 // (tsawwassen sides); keep them in step. North side tide from spots.js
 // northMinTideFt.
 const TSAW_SIDES = [
-  [70, 119, "East: side shore on the south side"],
-  [120, 150, "SE: works on the south side, but gusty"],
-  [151, 260, "South side onshore"],
-  [261, 284, "West: side shore on both sides"],
-  [285, 30, "South side offshore (N, NW): you can be blown out and not get back, especially on a kite; north side onshore if the tide is 12ft or more"],
-  [31, 69, "NE: offshore on the south side, you can be blown out and not get back, especially on a kite"],
+  [70, 119, "E: side shore on the south side"],
+  [120, 150, "SE: side onshore on the south side, gusty"],
+  [151, 260, "S to SW: onshore on the south side"],
+  [261, 284, "W: side shore on both sides"],
+  [285, 30, "N to NW: offshore on the south side (you can be blown out and not get back, especially on a kite), onshore on the north side; the north side is rideable with 12ft or more of tide"],
+  [31, 69, "NE: offshore on the south side (you can be blown out and not get back, especially on a kite)"],
 ];
 function tsawSideLine(label) {
   const i = DIR16_LIST.indexOf(label);
@@ -1424,10 +1424,11 @@ function forecastHour(af, id, date, nowMs) {
   return af?.spots?.[id]?.days?.[date]?.find((h) => h.t === t) || null;
 }
 function tsawSide(deg) {
-  if (inArc(deg, 285, 30)) return "Onshore on the north side (needs about 12ft of tide); offshore on the south side, stay off the south side.";
+  if (inArc(deg, 285, 30)) return "Offshore on the south side (you can be blown out, especially on a kite), onshore on the north side, which is rideable with 12ft or more of tide.";
   if (inArc(deg, 261, 284)) return "Side shore on both sides.";
   if (inArc(deg, 151, 260)) return "Onshore on the south side.";
-  if (inArc(deg, 120, 150)) return "South side, gusty from the SE.";
+  if (inArc(deg, 120, 150)) return "Side onshore on the south side, gusty.";
+  if (inArc(deg, 31, 69)) return "Offshore on the south side (you can be blown out, especially on a kite).";
   return "Side shore on the south side.";
 }
 function watchOnText(spot, x, test, h) {

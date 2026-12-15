@@ -1437,8 +1437,8 @@ function sideVerdict(sp, h) {
   if (!sec.northOnshore) return { key: sec.key, text: sec.text };
   const min = sd.northMinTideFt, ft = h.tide?.level_ft;
   const tideOk = ft != null && ft >= min;
-  const northText = ft == null ? `; north side onshore, needs ${min}ft+ of tide`
-    : tideOk ? `; north side onshore (tide ${ft}ft)` : `; north side onshore but the tide is too low to foil (tide ${ft}ft, needs ${min}ft+)`;
+  const northText = ft == null ? `; the north side is rideable with ${min}ft+ of tide`
+    : tideOk ? `; the north side is rideable with ${min}ft+ of tide (${ft}ft this hour)` : `; the north side needs ${min}ft+ of tide (${ft}ft this hour)`;
   return { key: sec.key, text: sec.text + northText, tideOk };
 }
 
@@ -1483,8 +1483,8 @@ function sideLineForDay(sp, hours) {
     const base = sec ? sec.text : sp.sides.otherText;
     if (!sec?.northOnshore) return `${base} ${span(r.hours)} (${dirs}).`;
     const ok = r.hours.filter(h => h.tide?.level_ft != null && h.tide.level_ft >= min);
-    const northText = ok.length ? `; north side onshore, tide ${min}ft+ ${ok.length > 1 ? `from ${span(ok)}` : `at ${span(ok)}`}`
-      : `; north side onshore but the tide stays under ${min}ft (too low to foil)`;
+    const northText = ok.length ? `; the north side is rideable with ${min}ft+ of tide, ${ok.length > 1 ? `from ${span(ok)}` : `at ${span(ok)}`}`
+      : `; the north side needs ${min}ft+ of tide and stays under it`;
     return `${base}, ${span(r.hours)} (${dirs})${northText}.`;
   });
   return `<div class="tide-line">↔️ ${parts.join(" ")}</div>`;
