@@ -45,7 +45,7 @@ Sizes depend on the rider's weight, the wind, the board and the foil, so give th
 - Kite on a foil board: 2 to 3m smaller than the twin tip size.
 - Wing foil: about 0.9 × weight in kg ÷ average wind in knots, rounded to half a metre. For 80kg: 15kt 5m, 18kt 4m, 20kt 3.5m, 22kt 3.5m, 26kt 3m. For 65kg: 4m, 3m, 3m, 2.5m, 2m. For 95kg: 5.5m, 5m, 4.5m, 4m, 3.5m. A 105kg rider rides a 4.5m in 20 to 22kt.
 - Foil and wing trade off: a bigger foil lets a rider use a smaller wing, and a smaller foil needs a bigger wing. In light wind (around 12kt) most riders top out at a 6 to 6.5m wing and go to a bigger foil instead of a bigger wing: a 105kg rider rides 12kt on a 6.5m wing with a large (1725cm²) foil.
-- Parawing: about 0.5m bigger than the wing size for the same wind, again depending on the foil.
+- Parawing: about 0.5m bigger than the wing size for the same wind, again depending on the foil. Parawings top out at about 6.5m (no bigger ones are made as of Dec 2026), so never suggest a bigger parawing: in light wind a rider goes to a bigger foil instead.
 
 ## Squamish go or no go (fall)
 
