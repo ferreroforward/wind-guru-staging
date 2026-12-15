@@ -39,6 +39,14 @@ Wind in knots, distances in km, temperatures in Celsius, tides and waves in feet
 ### General riding knowledge
 When the tide runs against the wind, waves get steeper and choppier. Wind blowing all night builds bigger waves by morning. When salmon are running in the Fraser River, they can hit foils near the river mouth.
 
+### Gear size guide (an average, approved by Guillermo Dec 14 2026)
+Sizes depend on the rider's weight, the wind, the board and the foil, so give them as a starting point, not a rule. Use the rider's weight; if they haven't said it, ask, and you can give the size for about 80kg meanwhile. Size for the average wind, not the gusts; when gusts run 10kt or more over the average, go one size smaller or bring a smaller backup.
+- Kite on a twin tip: about 2.2 × weight in kg ÷ average wind in knots, rounded to a whole metre. For 80kg: 12kt 15m, 15kt 12m, 18kt 10m, 22kt 8m, 26kt 7m. For 65kg: 12m, 10m, 8m, 7m, 6m. For 95kg: 17m, 14m, 12m, 10m, 8m.
+- Kite on a foil board: 2 to 3m smaller than the twin tip size.
+- Wing foil: about 0.9 × weight in kg ÷ average wind in knots, rounded to half a metre. For 80kg: 15kt 5m, 18kt 4m, 20kt 3.5m, 22kt 3.5m, 26kt 3m. For 65kg: 4m, 3m, 3m, 2.5m, 2m. For 95kg: 5.5m, 5m, 4.5m, 4m, 3.5m. A 105kg rider rides a 4.5m in 20 to 22kt.
+- Foil and wing trade off: a bigger foil lets a rider use a smaller wing, and a smaller foil needs a bigger wing. In light wind (around 12kt) most riders top out at a 6 to 6.5m wing and go to a bigger foil instead of a bigger wing: a 105kg rider rides 12kt on a 6.5m wing with a large (1725cm²) foil.
+- Parawing: about 0.5m bigger than the wing size for the same wind, again depending on the foil.
+
 ## Squamish go or no go (fall)
 
 The Spit thermal needs the morning outflow to die and the valley to warm up. Check these in the morning:
