@@ -176,7 +176,7 @@ const bcMs = (date, hm) => Date.parse(`${date}T${hm}:00-07:00`);
 const ago = (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
 const spotById = (id) => SPOTS.find(s => s.id === id);
 // Short names so the buttons and lines fit a phone.
-const SHORT = { "squamish-spit": "Squamish", "porteau-cove": "Porteau", "jericho-spanish-banks": "Jericho", "garry-point": "Steveston", "boundary-bay": "Boundary Bay", "white-rock-east": "White Rock", "crescent-beach": "Crescent Beach", "tsawwassen-south": "Tsawwassen causeway", "erwin-park": "Erwin Park", "dundarave-pier": "Dundarave", "ambleside": "Ambleside", "cates-park": "Cates Park" };
+const SHORT = { "squamish-spit": "Squamish", "porteau-cove": "Porteau", "jericho-spanish-banks": "Jericho", "garry-point": "Steveston", "boundary-bay": "Boundary Bay", "white-rock-east": "White Rock", "crescent-beach": "Crescent Beach", "tsawwassen-south": "Tsawwassen FT", "erwin-park": "Erwin Park", "dundarave-pier": "Dundarave", "ambleside": "Ambleside", "cates-park": "Cates Park" };
 const spotName = (id) => SHORT[id] || spotById(id)?.name || id;
 
 let forecast = null, obs = null, reports = null;

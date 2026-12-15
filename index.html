@@ -1105,7 +1105,7 @@ function renderWindiestCard() {
 // MIN_LIST_PROBABILITY or more and a working direction), the wind over that
 // run, and the best hour's odds. Foil assist: waves instead of odds.
 // Short names for the cards, the same as the Now page uses.
-const TOP_PICK_NAMES = { "squamish-spit": "Squamish", "porteau-cove": "Porteau", "jericho-spanish-banks": "Jericho", "boundary-bay": "Boundary Bay", "white-rock-east": "White Rock East", "crescent-beach": "Crescent Beach", "tsawwassen-south": "Tsawwassen causeway", "erwin-park": "Erwin Park", "dundarave-pier": "Dundarave", "ambleside": "Ambleside", "cates-park": "Cates Park" };
+const TOP_PICK_NAMES = { "squamish-spit": "Squamish", "porteau-cove": "Porteau", "jericho-spanish-banks": "Jericho", "boundary-bay": "Boundary Bay", "white-rock-east": "White Rock East", "crescent-beach": "Crescent Beach", "tsawwassen-south": "Tsawwassen FT", "erwin-park": "Erwin Park", "dundarave-pier": "Dundarave", "ambleside": "Ambleside", "cates-park": "Cates Park" };
 function topPickGood(h) { return hourOdds(h).probability >= MIN_LIST_PROBABILITY && (foilMode || (h.favorable_direction !== false && !h.outflow_not_ridden)); }
 function topPickRun(r) {
   const hours = hoursAheadForSelectedDay(r.spotData);
