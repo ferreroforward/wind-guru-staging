@@ -1186,6 +1186,9 @@ function liveOnNow() {
   try { w = liveObs?.watch; } catch { return []; }
   const dateStr = dayBuckets()[selectedDayIndex];
   if (!w || !dateStr || w.date !== dateStr || !Array.isArray(w.updates)) return [];
+  // After last light nothing is "live now": the watch stops at dark and posts no "easing".
+  const nowMin = Number(currentPacificHourString().slice(11, 13)) * 60 + new Date().getMinutes();
+  if (nowMin >= daylightWindow(dateStr, 49.28, -123.12).lastMin) return [];
   const seen = new Set(), on = [];
   for (const u of [...w.updates].reverse()) {
     if (u.id === "upstream" || seen.has(u.id)) continue;
