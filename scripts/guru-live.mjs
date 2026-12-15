@@ -10,7 +10,7 @@
 import { BC_TZ, probabilityInRange, daylightWindow, isDaylightHour } from "../assets/rules.js";
 import { inSector } from "../assets/spots.js";
 
-const LEGEND = "Each hour: time, direction and speed (knots, g = gust), odds of 12kt or more (then 18kt+ N% once 12kt odds reach 20%, and 25kt+ N% once 18kt odds reach 20%), regime, waves, tide height in ft with r rising or f falling. OUTFLOW NOT RIDDEN = Squamish outflow, never recommend. OFF DIR = direction does not work at that spot. SIDE = what the wind does on each side of the Tsawwassen causeway that hour (the same line the page shows); riders choose the side.";
+const LEGEND = "Each hour: time, direction and speed (knots, g = gust), odds of 12kt or more (then 18kt+ N% once 12kt odds reach 20%, and 25kt+ N% once 18kt odds reach 20%), regime, waves, tide height in ft with r rising or f falling. OUTFLOW NOT RIDDEN = Squamish outflow, never recommend. OFF DIR = direction does not work at that spot. SIDE = what the wind does on each side of the Tsawwassen Ferry Terminal that hour (the same line the page shows); riders choose the side.";
 
 // Which side of the Tsawwassen causeway works (Dec 11 2026, from the AI
 // feedback review: the chat called a WNW wind north side only and gave no

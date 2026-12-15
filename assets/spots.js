@@ -560,7 +560,7 @@ export const SPOTS = [
     // Tide: Tsawwassen (nearest DFO station, 1.4km). Rule: always the nearest DFO station,
     // except Steveston (Tsawwassen, see garry-point).
     tideStation: { code: "07590", id: "5cebf1de3d0f4a073c4bb935", name: "Tsawwassen" },
-    name: "Tsawwassen Ferry Terminal Causeway",
+    name: "Tsawwassen Ferry Terminal", // Dec 15 2026 (Guillermo): no "causeway" on the site
     // Water forecast point (Sep 28 2026): the beach cell is part land for
     // several models (ECMWF read 0.42x, HRRR 0.57x, NBM 0.62x; the learned forecast already uses its own point, this is for the rest vs a point further out, last 14 days, 8kt+ hours),
     // which reads the wind light. Same fix as Steveston.
@@ -598,7 +598,7 @@ export const SPOTS = [
         { dir: [31, 69], key: "ne", text: "NE: offshore on the south side (you can be blown out and not get back, especially on a kite)" },
       ],
       northMinTideFt: 12, // Guillermo, Dec 14 2026 (was 10)
-      otherText: "Wind along the causeway, not a usual direction here",
+      otherText: "Wind along the Ferry Terminal, not a usual direction here",
     },
     // EC's Tsawwassen Ferry Terminal station, right at the causeway, per
     // Guillermo (Sep 2026). Replaces the White Rock METAR, 19km away.
@@ -610,7 +610,7 @@ export const SPOTS = [
     mos: { point: "tsaw", offsetKt: 0 },
     thermal: { enabled: false },
     outflow: { enabled: false },
-    direction_note: "The causeway runs east to west and can be ridden on both sides. South side: S and SW are onshore; SE is side onshore and gusty; E and W are side shore. N, NE and NW are offshore on the south side: that's the danger here, you can be blown out and not get back to shore, especially on a kite. North side: NW and N are onshore there, rideable with 12ft or more of tide.",
+    direction_note: "The Ferry Terminal runs east to west and can be ridden on both sides. South side: S and SW are onshore; SE is side onshore and gusty; E and W are side shore. N, NE and NW are offshore on the south side: that's the danger here, you can be blown out and not get back to shore, especially on a kite. North side: NW and N are onshore there, rideable with 12ft or more of tide.",
     tide_note: "South side: about 10ft of tide to foil; 6 to 8ft is borderline (swim out to the channel and stay as far west as possible). North side needs at least 12ft (too low to foil below that) and has little room to launch a kite."
   },
   {
