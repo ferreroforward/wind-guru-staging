@@ -75,6 +75,11 @@
   .daily-take-eyebrow{font-size:0.78rem;font-weight:700;letter-spacing:0.05em;color:var(--accent);text-transform:uppercase;margin-bottom:8px;}
   .daily-take-when{font-size:0.8rem;color:var(--muted);margin:-4px 0 8px;}
   .daily-take-body{font-size:1rem;color:var(--text);line-height:1.55;white-space:pre-wrap;}
+  .live-upd-item{font-size:0.95rem;color:var(--text);line-height:1.5;margin-top:6px;}
+  .live-upd-item b{color:var(--accent);}
+  .live-upd-item.off{color:var(--muted);}
+  .live-upd-more{color:var(--accent);font-weight:600;cursor:pointer;font-size:0.9rem;margin-top:6px;}
+  .live-upd-note{font-size:0.8rem;color:var(--muted);margin-top:8px;}
 
   .best-bets{display:flex;flex-direction:column;gap:10px;}
   .bet-card{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:12px;padding:14px 18px;}
@@ -516,6 +521,14 @@
     <div class="daily-take-eyebrow" id="dailyTakeEyebrow">🎯 Guillermo's take</div>
     <div class="daily-take-when" id="dailyTakeWhen"></div>
     <div class="daily-take-body" id="dailyTakeBody"></div>
+  </div>
+
+  <!-- Live updates (Guillermo, Dec 15 2026): under the take, what changed
+       during the day, posted on its own by the chat worker (GET /obs, watch). -->
+  <div class="daily-take-card" id="liveUpdCard" style="display:none;">
+    <div class="daily-take-eyebrow">⚡ Live updates today · automatic</div>
+    <div id="liveUpdBody"></div>
+    <div class="live-upd-note">Posted on their own from the live stations when the wind runs away from the forecast. Check the live wind before you drive.</div>
   </div>
 
   <!-- Wind now and tides (Guillermo, Nov 29 2026; WindLocal layout Dec 12
@@ -1153,6 +1166,37 @@ function renderEpicCard() {
   ).join("<br>");
 }
 
+// Live updates (Dec 15 2026): today's tab only, newest first, the first 4
+// then "earlier". Text from the chat worker, so set with textContent.
+function renderLiveUpdates() {
+  const card = document.getElementById("liveUpdCard");
+  const body = document.getElementById("liveUpdBody");
+  if (!card || !body) return;
+  let w = null;
+  try { w = liveObs?.watch; } catch { /* liveObs is declared further down; not ready on the first render */ }
+  const dateStr = dayBuckets()[selectedDayIndex];
+  const list = w && dateStr && w.date === dateStr && Array.isArray(w.updates) ? [...w.updates].reverse() : [];
+  if (!list.length) { card.style.display = "none"; return; }
+  card.style.display = "block";
+  body.innerHTML = "";
+  const add = (u) => {
+    const el = document.createElement("div");
+    el.className = `live-upd-item${u.kind === "off" ? " off" : ""}`;
+    const b = document.createElement("b");
+    b.textContent = clockLabel(u.at);
+    el.append(b, ` · ${u.text}`);
+    body.appendChild(el);
+  };
+  list.slice(0, 4).forEach(add);
+  if (list.length > 4) {
+    const more = document.createElement("div");
+    more.className = "live-upd-more";
+    more.textContent = `${list.length - 4} earlier`;
+    more.onclick = () => { more.remove(); list.slice(4).forEach(add); };
+    body.appendChild(more);
+  }
+}
+
 // "Guillermo's take" -- shown only when there's a comment for the day
 // currently selected (see dayBuckets()/selectedDayIndex), never a generic
 // "today" -- matches the windiest-card's own conditional-display pattern.
@@ -1161,6 +1205,7 @@ function renderEpicCard() {
 // (see fetchDailyTakes() in generate.mjs), there's no reason to ever parse
 // it as HTML.
 function renderDailyTake() {
+  renderLiveUpdates();
   const card = document.getElementById("dailyTakeCard");
   const body = document.getElementById("dailyTakeBody");
   const eyebrow = document.getElementById("dailyTakeEyebrow");
@@ -1970,7 +2015,8 @@ async function refreshStations() {
     if (!r.ok) return;
     const j = await r.json();
     const firstLive = !liveObs;
-    liveObs = { fetchedAt: Date.now(), byCode: Object.fromEntries((j.stations || []).map(x => [x.code, x])), pressure: j.pressure || null, pressureHistory: Array.isArray(j.pressure_history) ? j.pressure_history : [] };
+    liveObs = { fetchedAt: Date.now(), byCode: Object.fromEntries((j.stations || []).map(x => [x.code, x])), pressure: j.pressure || null, pressureHistory: Array.isArray(j.pressure_history) ? j.pressure_history : [], watch: j.watch || null };
+    if (forecast) renderLiveUpdates();
     if (forecast) {
       if (applyLiveOutflowHold()) renderAll();
       else { renderSurfaceObservations(); insertHowePanel(); if (firstLive) renderSpotCards(); }

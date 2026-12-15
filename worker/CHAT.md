@@ -69,3 +69,7 @@ Setup:
 6. Share the link with `#alerts` at the end.
 
 Optional text variables: `ALERT_FROM` (default `Wind Guru alerts <alerts@alerts.ferreroforward.ca>`) and `ALERT_SENDER_INFO` (the footer line). Before opening alerts to the public, the footer should include a mailing address (Canada's anti spam law).
+
+## Live updates under Guillermo's take (Dec 15 2026)
+
+The daytime watch on the site, posting on its own. The same 10 minute cron (after the email alerts) checks each spot's live station against its line and the forecast run's hour in data/alerts-forecast.json: Porteau (Pam Rocks N 22+ or SE to SW 14+), Squamish (terminal S to SW 14+, never an outflow), Jericho (beach 14+), Erwin (Point Atkinson 18+ from E to SE or W), Tsawwassen (Ferry Terminal 15+, not NE), Boundary Bay, Crescent Beach and White Rock East (Crescent Beach station 14+ in each spot's range), plus the upstream heads up (Cherry Point or Saturna 25+, or Bellingham gusting 25+, from SE to SSW). A spot posts only when the forecast had it under 40% for 12kt that hour (or not a working direction), the reading held for two readings, a neighbour station agrees (Dec 9 stuck sensor lesson) and it's more than 30 minutes before last light. It posts again when it eases. Daylight only, at most 3 posts per spot a day, never Steveston. No AI, no secrets; KV key `watch` (today's record, written only when it changes). GET /obs returns today's updates as `watch: { date, updates: [{ at, id, kind, text }] }`, and both pages show them in a "Live updates today" card under the take.

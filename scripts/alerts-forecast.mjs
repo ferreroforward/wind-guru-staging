@@ -3,7 +3,8 @@
 // tomorrow: speed, gust, direction, whether the hour is rideable here
 // (direction works, not a Squamish outflow) and the page's odds for each
 // quick pick (8, 12, 18, 25 knots and up). The worker reads it once each
-// evening for the "forecast heads up" alert, so it never has to parse the
+// evening for the "forecast heads up" alert, and every 10 minutes in
+// daylight for the live updates (Dec 15 2026), so it never has to parse the
 // full forecast.json.
 import { BC_TZ, probabilityInRange, isDaylightHour } from "../assets/rules.js";
 
@@ -35,6 +36,10 @@ export function buildAlertsForecast(forecast, spotConfigs, now = new Date()) {
         dir: h.direction_label || null,
         ok,
         odds,
+        // For the live updates (Dec 15 2026): the learned station forecast
+        // (Point Atkinson for Erwin, Pam Rocks for Porteau...) and the tide.
+        st: h.mos?.station_kt != null ? Math.round(h.mos.station_kt) : null,
+        tide: h.tide?.level_ft != null ? Math.round(h.tide.level_ft * 10) / 10 : null,
       });
     }
     spots[s.id] = { name: s.name, days: byDay };

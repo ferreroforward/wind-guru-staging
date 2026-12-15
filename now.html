@@ -46,6 +46,8 @@
   .osr .l{font-size:14px}.osr .l .m{color:var(--muted);font-size:12.5px}
   .linkbtn{background:none;border:0;padding:0;color:var(--accent);font-weight:600;font-size:12.5px;cursor:pointer;font-family:inherit}
   .take{font-size:15px}.take .more{color:var(--accent);font-weight:600;cursor:pointer}
+  .upd .it{font-size:14.5px;margin-top:6px}.upd .it b{color:var(--accent)}.upd .it.off{color:var(--muted)}
+  .upd .note{font-size:12px;color:var(--muted);margin-top:6px}
   .ecb + .ecb{border-top:1px solid var(--border);margin-top:6px;padding-top:6px}
   .ecb .t{font-weight:700;font-size:13px}.ecb .t span{font-weight:500;color:var(--muted);font-size:12px}
   .ecb .wn{color:var(--red);font-weight:700;font-size:12.5px}
@@ -124,6 +126,7 @@
   <div class="ptide"><div class="card press" id="press"></div><div class="tcards" id="tides"></div></div>
   <div class="card osr"><button class="btn" id="osrBtn" type="button">📍 Report<br>OSR</button><div class="l" id="osrLatest">Loading on site reports…</div></div>
   <div class="card take" id="take" style="display:none"></div>
+  <div class="card upd" id="upd" style="display:none"></div>
   <div class="card take" id="ecfc" style="display:none"></div>
   <div class="card" id="camCard" style="display:none"><div class="h"><span>📷 Webcams</span><span>tap for live</span></div><div class="cams" id="cams"></div></div>
   <div class="card coffee">
@@ -390,6 +393,23 @@ function renderTake() {
   if (short) $("takeMore").onclick = () => { $("takeBody").innerHTML = full; };
 }
 
+// ---------- Live updates (Dec 15 2026) ----------
+// Under the take: what changed during the day, posted on its own by the chat
+// worker's 10 minute check of the live stations against the forecast (GET
+// /obs, watch). Newest first; the first 4, then "more".
+function renderUpdates() {
+  const w = obs?.watch;
+  const list = w && w.date === bcDate(Date.now()) && Array.isArray(w.updates) ? [...w.updates].reverse() : [];
+  if (!list.length) { $("upd").style.display = "none"; return; }
+  const item = (u) => `<div class="it${u.kind === "off" ? " off" : ""}"><b>${esc(clock(bcHM(u.at)))}</b> · ${esc(u.text)}</div>`;
+  const extra = list.length > 4 ? list.slice(4) : [];
+  $("upd").style.display = "";
+  $("upd").innerHTML = `<div class="h"><span>⚡ Live updates today</span><span>automatic</span></div>${list.slice(0, 4).map(item).join("")}`
+    + (extra.length ? `<div id="updMore"><span class="more linkbtn">${extra.length} earlier</span></div>` : "")
+    + `<div class="note">Posted on their own from the live stations when the wind runs away from the forecast. Check the live wind before you drive.</div>`;
+  if (extra.length) $("updMore").onclick = () => { $("updMore").outerHTML = extra.map(item).join(""); };
+}
+
 // ---------- Environment Canada marine forecasts ----------
 // Howe Sound and the Strait of Georgia, today, tonight and tomorrow (not the
 // extended outlook), from the last forecast run (Guillermo, Nov 12 2026).
@@ -449,7 +469,7 @@ function renderClock() {
   const wd = new Date().toLocaleDateString("en-CA", { timeZone: BC_TZ, weekday: "short" });
   $("clock").textContent = `${wd} ${clock(`${p.hour}:${p.minute}`)}${obs?.at ? " · live" : ""}`;
 }
-function renderAll() { renderClock(); renderDials(); renderTides(); renderPressure(); renderBest(); renderTake(); renderEc(); }
+function renderAll() { renderClock(); renderDials(); renderTides(); renderPressure(); renderBest(); renderTake(); renderUpdates(); renderEc(); }
 async function loadForecast() {
   try {
     const r = await fetch("data/forecast.json", { cache: "no-store" });

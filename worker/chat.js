@@ -774,8 +774,9 @@ async function getObservations(env) {
 // no cost; same 10 minute KV cache as the chat.
 async function obsRoute(env) {
   if (!env.CHAT_KV) return json({ error: "not set up" }, 503, env);
-  const o = await getObsData(env);
-  return new Response(JSON.stringify({ at: o.at, stations: o.stations || [], pressure: o.pressure || {}, pressure_history: o.pressure_history || [] }), {
+  const [o, watch] = await Promise.all([getObsData(env), watchPublic(env)]);
+  // watch: today's live updates for the card under Guillermo's take (Dec 15 2026).
+  return new Response(JSON.stringify({ at: o.at, stations: o.stations || [], pressure: o.pressure || {}, pressure_history: o.pressure_history || [], watch }), {
     headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60", ...corsHeaders(env) },
   });
 }
@@ -1326,9 +1327,234 @@ async function runAlerts(env, nowMs = Date.now()) {
 }
 // ===================== end of email alerts =====================
 
+// ======================= Live updates (Dec 15 2026) =======================
+// Guillermo, Dec 15 2026: his daytime watch (a private check of the live wind
+// against the forecast every 2 hours) on the site, under his take, posting on
+// its own. The same 10 minute cron checks the watch's rules on the live
+// readings against the forecast run's hours (data/alerts-forecast.json) and
+// keeps today's updates in KV ("watch"); GET /obs hands them to the pages. No
+// AI, no cost, and one KV write only when something changes.
+//
+// Public rules: daylight only, never Steveston, never Squamish on an outflow,
+// no skill levels. A spot posts "on" only when:
+//  - its station reads over the spot's line from a working direction,
+//  - the forecast didn't expect it (under 40% for 12kt this hour, or not a
+//    working direction this hour),
+//  - the reading held for two readings 8 to 45 minutes apart (stations that
+//    report more often than hourly),
+//  - a neighbour station agrees on the direction (Dec 9 2026: a stuck Ferry
+//    Terminal sensor read SE 21 while the causeway had 8 and Sand Heads ENE),
+//  - and it's more than 30 minutes before last light.
+// Once on, it posts again when it eases (two readings under the line or out of
+// direction). At most 3 "on" posts per spot a day. The upstream heads up
+// (Cherry Point or Saturna 25kt+, or Bellingham gusting 25+, from SE to SSW
+// while Crescent Beach or the Ferry Terminal hasn't filled) posts once per
+// episode and says it's a sign being tested.
+
+const WATCH_KEY = "watch";
+const WATCH_MAX_ON = 3;
+const WATCH_STALE_MS = 75 * 60000;
+// Each spot's live station and lines (from the daytime watch, Dec 2 to 15 2026).
+// Directions are where the wind blows from, in degrees, from..to clockwise.
+const WATCH_SPOTS = [
+  { id: "porteau-cove", st: "was", tests: [{ min: 22, from: 320, to: 50, outflow: true }, { min: 14, from: 130, to: 230 }] },
+  { id: "squamish-spit", st: "kiteloop", tests: [{ min: 14, from: 150, to: 260 }] },
+  { id: "jericho-spanish-banks", st: "jsca", tests: [{ min: 14, from: 230, to: 335 }, { min: 14, from: 30, to: 100 }] },
+  { id: "erwin-park", st: "wsb", tests: [{ min: 18, from: 90, to: 140 }, { min: 18, from: 260, to: 280 }] },
+  { id: "tsawwassen-south", st: "vtf", tests: [{ min: 15, from: 70, to: 30 }] },
+  { id: "boundary-bay", st: "crpile", tests: [{ min: 14, from: 45, to: 180 }] },
+  { id: "crescent-beach", st: "crpile", tests: [{ min: 14, from: 210, to: 280 }, { min: 14, from: 345, to: 10 }] },
+  { id: "white-rock-east", st: "crpile", tests: [{ min: 14, from: 120, to: 260 }] },
+];
+// Stations that must agree before a spot posts (null: none needed). A
+// neighbour agrees when it's fresh, within 45 degrees and at least half the
+// speed (6kt or more). Pam Rocks and the Squamish terminal have no close
+// neighbour (the Spit thermal can blow with Pam Rocks light, Dec 6 2026).
+const WATCH_NEIGHBOURS = {
+  was: null, kiteloop: null,
+  jsca: ["46304", "yvr", "wsb"],
+  wsb: ["46304", "46146", "yvr", "jsca"],
+  vtf: ["wvf", "crpile"],
+  crpile: ["vtf", "wvf", "cpmw1", "wez"],
+};
+const WATCH_STATION_SHORT = { was: "Pam Rocks", kiteloop: "the Squamish terminal sensor", jsca: "the Jericho beach station", wsb: "Point Atkinson", vtf: "the Ferry Terminal", crpile: "the Crescent Beach station", cpmw1: "Cherry Point", wez: "Saturna", kbli: "Bellingham" };
+
+function watchDeg(x) {
+  if (!x || x.dir === "calm") return null;
+  if (Number.isFinite(x.dir_deg)) return ((x.dir_deg % 360) + 360) % 360;
+  const i = DIR16.indexOf(x.dir);
+  return i < 0 ? null : i * 22.5;
+}
+function inArc(deg, from, to) {
+  if (deg == null) return false;
+  return from <= to ? deg >= from && deg <= to : deg >= from || deg <= to;
+}
+function angleGap(a, b) { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); }
+function fresh(x, nowMs) { return x && Number.isFinite(x.at) && nowMs - x.at <= WATCH_STALE_MS; }
+// The spot's test this reading meets, or null.
+function watchTest(spot, x) {
+  const deg = watchDeg(x);
+  return spot.tests.find((t) => x.kt >= t.min && inArc(deg, t.from, t.to)) || null;
+}
+function neighbourAgrees(code, x, latest, nowMs) {
+  const list = WATCH_NEIGHBOURS[code];
+  if (!list) return true;
+  const deg = watchDeg(x);
+  return list.some((c) => {
+    const n = latest[c];
+    if (!fresh(n, nowMs)) return false;
+    const nd = watchDeg(n);
+    return nd != null && angleGap(nd, deg) <= 45 && n.kt >= Math.max(6, x.kt * 0.5);
+  });
+}
+function windWords(x) {
+  return `${x.dir} ${Math.round(x.kt)}${x.gust != null && x.gust >= x.kt + 2 ? ` gusting ${Math.round(x.gust)}` : ""}`;
+}
+// This hour in the forecast run (alerts-forecast.json), or null.
+function forecastHour(af, id, date, nowMs) {
+  const H = pacificMinutesOf(nowMs) / 60 | 0;
+  const t = `${String(H).padStart(2, "0")}:00`;
+  return af?.spots?.[id]?.days?.[date]?.find((h) => h.t === t) || null;
+}
+function tsawSide(deg) {
+  if (inArc(deg, 285, 30)) return "Onshore on the north side (needs about 12ft of tide); offshore on the south side, stay off the south side.";
+  if (inArc(deg, 261, 284)) return "Side shore on both sides.";
+  if (inArc(deg, 151, 260)) return "Onshore on the south side.";
+  if (inArc(deg, 120, 150)) return "South side, gusty from the SE.";
+  return "Side shore on the south side.";
+}
+function watchOnText(spot, x, test, h) {
+  const name = SPOT_NAMES[spot.id];
+  const deg = watchDeg(x);
+  const st = WATCH_STATION_SHORT[spot.st];
+  const Station = st.charAt(0).toUpperCase() + st.slice(1);
+  let fc = "";
+  if (h && !h.ok) fc = ", from a direction the forecast didn't have working this hour";
+  else if (h && h.st != null && spot.st !== "crpile") fc = `, the forecast had ${h.st} there`;
+  else if (h && h.kt != null) fc = `, the forecast had ${name} at ${h.kt} this hour`;
+  const parts = [`${name} is on: ${Station} ${windWords(x)}${fc}.`];
+  const tide = h?.tide != null ? `${h.tide}ft` : null;
+  const waves = spot.st === "crpile" && x.waves_ft != null ? `waves about ${x.waves_ft}ft` : null;
+  if (spot.id === "erwin-park") parts.push(`Likely about ${Math.max(0, Math.round(x.kt - 4.5))} at the beach.`);
+  if (spot.id === "porteau-cove" && test.outflow) parts.push("Outflow: the cove can fill a few hours after Pam Rocks.");
+  if (spot.id === "tsawwassen-south") parts.push(`${tsawSide(deg)}${tide ? ` Tide ${tide} (the south side needs about 10ft to foil).` : ""}`);
+  if (spot.id === "boundary-bay") parts.push(`${tide ? `Tide ${tide}, foiling needs about 10 to 14ft` : "Foiling needs about 10 to 14ft of tide"}${waves ? `, ${waves}` : ""}.`);
+  if (spot.id === "crescent-beach" && (tide || waves)) parts.push(`${[tide ? `Tide ${tide}` : null, waves].filter(Boolean).join(", ")}${h?.tide > 12 ? ", over about 12ft for kites" : ""}.`);
+  if (spot.id === "white-rock-east") {
+    const big = inArc(deg, 180, 260) && x.kt >= 20 && x.waves_ft >= 3.5;
+    if (waves || big) parts.push(`${waves ? waves.charAt(0).toUpperCase() + waves.slice(1) : ""}${big ? `${waves ? ", " : ""}a smaller foil day` : ""}.`);
+  }
+  return parts.join(" ");
+}
+function watchOffText(spot, x) {
+  const st = WATCH_STATION_SHORT[spot.st];
+  return `${SPOT_NAMES[spot.id]} easing: ${st.charAt(0).toUpperCase() + st.slice(1)} ${x.dir === "calm" ? "calm" : windWords(x)}.`;
+}
+// Upstream heads up: the readings at 25+ from 120 to 220, or null.
+function upstreamHits(latest, nowMs) {
+  const hits = [];
+  for (const c of ["cpmw1", "wez", "kbli"]) {
+    const x = latest[c];
+    if (!fresh(x, nowMs) || !inArc(watchDeg(x), 120, 220)) continue;
+    const v = c === "kbli" ? x.gust : x.kt;
+    if (v >= 25) hits.push({ c, x });
+  }
+  if (!hits.length) return null;
+  const cr = latest.crpile, ft = latest.vtf;
+  const notFull = (fresh(cr, nowMs) && cr.kt < 15) || (fresh(ft, nowMs) && ft.kt < 20);
+  return notFull ? hits : null;
+}
+
+// One pass: the day's record in, the updated record out. Pure, for tests.
+function watchStep(rec, latest, af, nowMs) {
+  const date = pacificParts(new Date(nowMs)).date;
+  if (!rec || rec.date !== date) rec = { date, updates: [], st: {}, pend: {} };
+  const light = daylightMs(date);
+  if (nowMs < light.first || nowMs > light.last) return rec;
+  const late = nowMs > light.last - 30 * 60000;
+  const post = (id, kind, x, text) => rec.updates.push({ at: x.at, id, kind, text });
+  // A condition seen in this reading: hourly stations count at once, the rest
+  // need a second, newer reading 8 to 45 minutes after the first.
+  const confirm = (key, code, x) => {
+    if (HOURLY_STATIONS.has(code)) { delete rec.pend[key]; return true; }
+    const first = rec.pend[key];
+    if (first != null && x.at - first >= 8 * 60000 && x.at - first <= 45 * 60000) { delete rec.pend[key]; return true; }
+    if (first == null || x.at - first > 45 * 60000) rec.pend[key] = x.at;
+    return false;
+  };
+  for (const spot of WATCH_SPOTS) {
+    const x = latest[spot.st];
+    if (!fresh(x, nowMs)) continue;
+    const s = rec.st[spot.id] || (rec.st[spot.id] = { on: false, n: 0 });
+    const test = watchTest(spot, x);
+    if (!s.on) {
+      delete rec.pend[`${spot.id}:off`];
+      if (!test || late || s.n >= WATCH_MAX_ON || !af) { delete rec.pend[`${spot.id}:on`]; continue; }
+      const h = forecastHour(af, spot.id, date, nowMs);
+      const expected = h && h.ok && (h.odds?.[12] ?? 0) >= 40;
+      if (expected || !neighbourAgrees(spot.st, x, latest, nowMs)) { delete rec.pend[`${spot.id}:on`]; continue; }
+      if (!confirm(`${spot.id}:on`, spot.st, x)) continue;
+      s.on = true; s.n++;
+      post(spot.id, "on", x, watchOnText(spot, x, test, h));
+    } else {
+      delete rec.pend[`${spot.id}:on`];
+      // Eased: under the line by 2 or more, or out of the working directions.
+      const line = spot.tests.find((t) => inArc(watchDeg(x), t.from, t.to));
+      const holding = line && x.kt >= line.min - 2;
+      if (holding) { delete rec.pend[`${spot.id}:off`]; continue; }
+      if (!confirm(`${spot.id}:off`, spot.st, x)) continue;
+      s.on = false;
+      post(spot.id, "off", x, watchOffText(spot, x));
+    }
+  }
+  // Upstream heads up, once per episode.
+  const up = upstreamHits(latest, nowMs);
+  const u = rec.st.upstream || (rec.st.upstream = { on: false, n: 0 });
+  if (!up) u.on = false;
+  else if (!u.on && !late && u.n < WATCH_MAX_ON) {
+    u.on = true; u.n++;
+    const read = up.map(({ c, x }) => `${WATCH_STATION_SHORT[c]} ${c === "kbli" ? `${x.dir} gusting ${Math.round(x.gust)}` : windWords(x)}`);
+    const list = read.length > 1 ? `${read.slice(0, -1).join(", ")} and ${read[read.length - 1]}` : read[0];
+    const x0 = up.reduce((a, b) => (b.x.at > a.x.at ? b : a)).x;
+    post("upstream", "upstream", x0, `Heads up for Boundary Bay, White Rock and the Ferry Terminal: ${list} upstream. Southeasters like this often fill those spots, sometimes an hour or two later. A sign we're still testing, not a promise.`);
+  }
+  rec.updates = rec.updates.slice(-30);
+  return rec;
+}
+
+// Cron: every 10 minutes, in daylight.
+async function runWatch(env, nowMs = Date.now()) {
+  if (!env.CHAT_KV) return { skipped: "not set up" };
+  const date = pacificParts(new Date(nowMs)).date;
+  const light = daylightMs(date);
+  if (nowMs < light.first || nowMs > light.last) return { skipped: "dark" };
+  const obs = await getObsData(env);
+  const latest = Object.fromEntries((obs.stations || []).map((x) => [x.code, x]));
+  let af = null;
+  try { const r = await fetch(`${env.SITE_URL || SITE_URL}data/alerts-forecast.json`, { cf: { cacheTtl: 300 } }); if (r.ok) af = await r.json(); } catch {}
+  if (af && !af.days?.includes(date)) af = null; // an old run: no "didn't expect it" to compare with
+  const before = await env.CHAT_KV.get(WATCH_KEY);
+  let rec = null;
+  try { rec = before ? JSON.parse(before) : null; } catch {}
+  rec = watchStep(rec, latest, af, nowMs);
+  const after = JSON.stringify(rec);
+  if (after !== before) await env.CHAT_KV.put(WATCH_KEY, after, { expirationTtl: 2 * 86400 });
+  return { updates: rec.updates.length };
+}
+// What the pages get: today's updates only.
+async function watchPublic(env) {
+  try {
+    const rec = await env.CHAT_KV.get(WATCH_KEY, "json");
+    const date = pacificParts().date;
+    if (!rec || rec.date !== date) return { date, updates: [] };
+    return { date, updates: rec.updates.map(({ at, id, kind, text }) => ({ at, id, kind, text })) };
+  } catch { return null; }
+}
+// ===================== end of live updates =====================
+
 export default {
   // Exposed only for tests; Cloudflare ignores extra keys on the default export.
-  _test: { parseEcPast24, obsText, validMessages, costUsd, jscaText, terminalText, validReport, newId, parseSwob, swobPressure, pressureRow, updatePressureHistory, ecDated, ecHistRows, histText, pageHistory, jscaSeries, terminalSeries, hourAgo, checkMinute, validRules, squamishSignal, stationHit, daylightMs, runAlerts },
+  _test: { parseEcPast24, obsText, validMessages, costUsd, jscaText, terminalText, validReport, newId, parseSwob, swobPressure, pressureRow, updatePressureHistory, ecDated, ecHistRows, histText, pageHistory, jscaSeries, terminalSeries, hourAgo, checkMinute, validRules, squamishSignal, stationHit, daylightMs, runAlerts, watchStep, runWatch, watchPublic },
   async scheduled(event, env, ctx) {
     const t = event.scheduledTime || Date.now();
     ctx.waitUntil(runAlerts(env, t).then(async (r) => {
@@ -1337,7 +1563,9 @@ export default {
       // no overnight hole.
       const min = new Date(t).getUTCMinutes();
       if (r?.skipped && min >= 5 && min < 15 && env.CHAT_KV) await getObsData(env);
-    }).catch((e) => console.error("alerts", e)));
+    }).catch((e) => console.error("alerts", e))
+      // Live updates (Dec 15 2026), after the alerts so both share one read of the stations.
+      .then(() => runWatch(env, t)).catch((e) => console.error("watch", e)));
   },
   async fetch(request, env, ctx) {
     const res = await handleFetch(request, env, ctx);
