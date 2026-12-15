@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-15T22:48:02.131Z",
+  "updated_at": "2026-12-15T22:58:17.521Z",
   "entries": [
     {
       "spot": "boundary-bay",
@@ -108,7 +108,7 @@
       "regime": "calm",
       "mismatch": true,
       "reasoning": "Forecast showed calm/mixed but live wind is running well above that — likely an unmodeled local effect or a synoptic push none of the current signals caught.",
-      "checked_at": "2026-12-15T22:48:02.131Z"
+      "checked_at": "2026-12-15T22:58:17.521Z"
     },
     {
       "spot": "erwin-park",
@@ -494,7 +494,7 @@
       "regime": "calm",
       "mismatch": true,
       "reasoning": "Forecast showed calm/mixed but live wind is running well above that — likely an unmodeled local effect or a synoptic push none of the current signals caught.",
-      "checked_at": "2026-12-15T22:48:02.131Z"
+      "checked_at": "2026-12-15T22:58:17.521Z"
     },
     {
       "spot": "porteau-cove",
@@ -1144,7 +1144,7 @@
       "regime": "mixed",
       "mismatch": true,
       "reasoning": "Forecast showed calm/mixed and live wind came in lighter still — models were on the right track, just a bit high.",
-      "checked_at": "2026-12-15T22:48:02.131Z"
+      "checked_at": "2026-12-15T22:58:17.521Z"
     },
     {
       "spot": "garry-point",
@@ -2314,7 +2314,7 @@
       "regime": "mixed",
       "mismatch": false,
       "reasoning": null,
-      "checked_at": "2026-12-15T22:48:02.131Z"
+      "checked_at": "2026-12-15T22:58:17.521Z"
     },
     {
       "spot": "jericho-spanish-banks",

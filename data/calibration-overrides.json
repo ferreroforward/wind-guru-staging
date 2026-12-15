@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T22:48:02.020Z",
+  "generated_at": "2026-12-15T22:58:17.449Z",
   "min_samples": 2,
   "min_rider_reports": 5,
   "min_rider_days": 2,
@@ -7,12 +7,12 @@
   "spots": {
     "erwin-park": {
       "general": {
-        "sample_size": 5,
+        "sample_size": 6,
         "rider_reports": 0,
-        "live_checks": 5,
-        "avg_ratio": 1.19,
-        "multiplier": 1.19,
-        "note": "Based on 5 total data points (0 rider reports, 5 live-station checks): actual wind averaged 119% of what was forecasted (rider reports weighted 3x a station check)."
+        "live_checks": 6,
+        "avg_ratio": 1.43,
+        "multiplier": 1.38,
+        "note": "Based on 6 total data points (0 rider reports, 6 live-station checks): actual wind averaged 143% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 6 data points so far -- the raw ratio would be 143%, softened to a 138% multiplier until more reports come in."
       },
       "outflow": {
         "sample_size": 4,
