@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-15T23:10:47.374Z",
+  "updated_at": "2026-12-15T23:19:24.655Z",
   "entries": [
     {
       "spot": "boundary-bay",
@@ -108,7 +108,7 @@
       "regime": "calm",
       "mismatch": true,
       "reasoning": "Forecast showed calm/mixed but live wind is running well above that — likely an unmodeled local effect or a synoptic push none of the current signals caught.",
-      "checked_at": "2026-12-15T23:10:47.374Z"
+      "checked_at": "2026-12-15T23:19:24.655Z"
     },
     {
       "spot": "erwin-park",
@@ -507,7 +507,7 @@
       "regime": "calm",
       "mismatch": true,
       "reasoning": "Forecast showed calm/mixed but live wind is running well above that — likely an unmodeled local effect or a synoptic push none of the current signals caught.",
-      "checked_at": "2026-12-15T23:10:47.374Z"
+      "checked_at": "2026-12-15T23:19:24.655Z"
     },
     {
       "spot": "porteau-cove",

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T23:10:47.271Z",
+  "generated_at": "2026-12-15T23:19:24.529Z",
   "min_samples": 2,
   "min_rider_reports": 5,
   "min_rider_days": 2,
@@ -7,12 +7,20 @@
   "spots": {
     "erwin-park": {
       "general": {
-        "sample_size": 6,
+        "sample_size": 7,
         "rider_reports": 0,
-        "live_checks": 6,
-        "avg_ratio": 1.43,
-        "multiplier": 1.38,
-        "note": "Based on 6 total data points (0 rider reports, 6 live-station checks): actual wind averaged 143% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 6 data points so far -- the raw ratio would be 143%, softened to a 138% multiplier until more reports come in."
+        "live_checks": 7,
+        "avg_ratio": 1.63,
+        "multiplier": 1.39,
+        "note": "Based on 7 total data points (0 rider reports, 7 live-station checks): actual wind averaged 163% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 7 data points so far -- the raw ratio would be 163%, softened to a 139% multiplier until more reports come in."
+      },
+      "calm": {
+        "sample_size": 2,
+        "rider_reports": 0,
+        "live_checks": 2,
+        "avg_ratio": 3.62,
+        "multiplier": 1.25,
+        "note": "Based on 2 calm data points (0 rider reports, 2 live-station checks): actual wind averaged 362% of what was forecasted (rider reports weighted 3x a station check). Scaled toward no-adjustment since there's only 2 data points so far -- the raw ratio would be 362%, softened to a 125% multiplier until more reports come in."
       },
       "outflow": {
         "sample_size": 4,
