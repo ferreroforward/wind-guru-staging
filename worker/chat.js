@@ -1365,6 +1365,12 @@ const WATCH_SPOTS = [
   { id: "boundary-bay", st: "crpile", tests: [{ min: 14, from: 45, to: 180 }] },
   { id: "crescent-beach", st: "crpile", tests: [{ min: 14, from: 210, to: 280 }, { min: 14, from: 345, to: 10 }] },
   { id: "white-rock-east", st: "crpile", tests: [{ min: 14, from: 120, to: 260 }] },
+  // Ambleside and Dundarave (Guillermo, Dec 15 2026: a rider out on a 4m at
+  // Ambleside while the page had W 6). One post for both, from the English
+  // Bay buoy on their working arc (SW round to NW; 220 so the buoy's "SW"
+  // label, 225, counts: the rider was out on it). Never on an
+  // easterly: the buoy reads easterlies far over the beach.
+  { id: "ambleside", name: "Ambleside and Dundarave", st: "46304", tests: [{ min: 14, from: 220, to: 320 }] },
 ];
 // Stations that must agree before a spot posts (null: none needed). A
 // neighbour agrees when it's fresh, within 45 degrees and at least half the
@@ -1373,11 +1379,12 @@ const WATCH_SPOTS = [
 const WATCH_NEIGHBOURS = {
   was: null, kiteloop: null,
   jsca: ["46304", "yvr", "wsb"],
+  "46304": ["jsca", "wsb", "yvr"],
   wsb: ["46304", "46146", "yvr", "jsca"],
   vtf: ["wvf", "crpile"],
   crpile: ["vtf", "wvf", "cpmw1", "wez"],
 };
-const WATCH_STATION_SHORT = { was: "Pam Rocks", kiteloop: "the Squamish terminal sensor", jsca: "the Jericho beach station", wsb: "Point Atkinson", vtf: "the Ferry Terminal", crpile: "the Crescent Beach station", cpmw1: "Cherry Point", wez: "Saturna", kbli: "Bellingham" };
+const WATCH_STATION_SHORT = { "46304": "the English Bay buoy", was: "Pam Rocks", kiteloop: "the Squamish terminal sensor", jsca: "the Jericho beach station", wsb: "Point Atkinson", vtf: "the Ferry Terminal", crpile: "the Crescent Beach station", cpmw1: "Cherry Point", wez: "Saturna", kbli: "Bellingham" };
 
 function watchDeg(x) {
   if (!x || x.dir === "calm") return null;
@@ -1424,7 +1431,7 @@ function tsawSide(deg) {
   return "Side shore on the south side.";
 }
 function watchOnText(spot, x, test, h) {
-  const name = SPOT_NAMES[spot.id];
+  const name = spot.name || SPOT_NAMES[spot.id];
   const deg = watchDeg(x);
   const st = WATCH_STATION_SHORT[spot.st];
   const Station = st.charAt(0).toUpperCase() + st.slice(1);
@@ -1432,10 +1439,11 @@ function watchOnText(spot, x, test, h) {
   if (h && !h.ok) fc = ", from a direction the forecast didn't have working this hour";
   else if (h && h.st != null && spot.st !== "crpile") fc = `, the forecast had ${h.st} there`;
   else if (h && h.kt != null) fc = `, the forecast had ${name} at ${h.kt} this hour`;
-  const parts = [`${name} is on: ${Station} ${windWords(x)}${fc}.`];
+  const parts = [`${name} ${spot.name?.includes(" and ") ? "are" : "is"} on: ${Station} ${windWords(x)}${fc}.`];
   const tide = h?.tide != null ? `${h.tide}ft` : null;
   const waves = spot.st === "crpile" && x.waves_ft != null ? `waves about ${x.waves_ft}ft` : null;
   if (spot.id === "erwin-park") parts.push(`Likely about ${Math.max(0, Math.round(x.kt - 4.5))} at the beach.`);
+  if (spot.id === "ambleside") parts.push("The buoy is open water; the beaches usually read a little lighter.");
   if (spot.id === "porteau-cove" && test.outflow) parts.push("Outflow: the cove can fill a few hours after Pam Rocks.");
   if (spot.id === "tsawwassen-south") parts.push(`${tsawSide(deg)}${tide ? ` Tide ${tide} (the south side needs about 10ft to foil).` : ""}`);
   if (spot.id === "boundary-bay") parts.push(`${tide ? `Tide ${tide}, foiling needs about 10 to 14ft` : "Foiling needs about 10 to 14ft of tide"}${waves ? `, ${waves}` : ""}.`);
@@ -1448,7 +1456,7 @@ function watchOnText(spot, x, test, h) {
 }
 function watchOffText(spot, x) {
   const st = WATCH_STATION_SHORT[spot.st];
-  return `${SPOT_NAMES[spot.id]} easing: ${st.charAt(0).toUpperCase() + st.slice(1)} ${x.dir === "calm" ? "calm" : windWords(x)}.`;
+  return `${spot.name || SPOT_NAMES[spot.id]} easing: ${st.charAt(0).toUpperCase() + st.slice(1)} ${x.dir === "calm" ? "calm" : windWords(x)}.`;
 }
 // Upstream heads up: the readings at 25+ from 120 to 220, or null.
 function upstreamHits(latest, nowMs) {

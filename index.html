@@ -347,6 +347,7 @@
   .wl-ask-btn:hover{background:#F59E55;}
   .wl-hero{max-width:1200px;margin:0 auto;padding:8px 20px 34px;display:flex;flex-direction:column;gap:14px;}
   .wl-date{font-size:14px;color:#B9CCD6;}
+  .wl-hero .hero-live{margin-top:6px;font-size:15px;font-weight:600;color:#ffb35c;}
   .wl-hero h1{margin:0;font-family:var(--head-font);font-size:clamp(26px,4.2vw,44px);line-height:1.12;letter-spacing:-0.02em;font-weight:700;}
   .wl-hero .controls{background:transparent;border:0;box-shadow:none;padding:0;margin:0;gap:12px 24px;}
   .wl-hero .control-group label{color:#9FB6C2;}
@@ -478,6 +479,7 @@
   <div class="wl-hero">
     <div class="wl-date"><span id="heroDate"></span>Metro Vancouver and Howe Sound area</div>
     <h1 id="heroHeadline">Where to ride today</h1>
+    <div class="hero-live" id="heroLive" style="display:none;">⚡ The live wind is ahead of the forecast right now: see Live updates below.</div>
   <div class="controls">
     <div class="control-group">
       <label>Pick wind strength</label>
@@ -1076,7 +1078,9 @@ function renderWindiestCard() {
     } else {
       // Later in the day the picks only look ahead, so say "for the rest of today".
       const restWord = dayLbl === "Today" && Number(currentPacificHourString().slice(11, 13)) >= 12 ? "for the rest of today" : dayWord;
-      hero.textContent = foilMode ? `No spot reaches about 2ft of waves ${restWord}` : `No spot reaches ${rangeLabel()} ${restWord}`;
+      // "The forecast has" (Dec 15 2026): it's the forecast's view; the live
+      // wind can still be up (heroLive, from the live updates).
+      hero.textContent = foilMode ? `No spot reaches about 2ft of waves ${restWord}` : `The forecast has no spot at ${rangeLabel()} ${restWord}`;
     }
   }
   if (!picks.length && foilMode) { card.style.display = "none"; return; }
@@ -1176,6 +1180,13 @@ function renderLiveUpdates() {
   try { w = liveObs?.watch; } catch { /* liveObs is declared further down; not ready on the first render */ }
   const dateStr = dayBuckets()[selectedDayIndex];
   const list = w && dateStr && w.date === dateStr && Array.isArray(w.updates) ? [...w.updates].reverse() : [];
+  // Under the headline: a spot is on right now when its newest update is "on".
+  const heroLive = document.getElementById("heroLive");
+  if (heroLive) {
+    const newest = {};
+    for (const u of list) if (u.id !== "upstream" && !(u.id in newest)) newest[u.id] = u.kind;
+    heroLive.style.display = Object.values(newest).includes("on") ? "block" : "none";
+  }
   if (!list.length) { card.style.display = "none"; return; }
   card.style.display = "block";
   body.innerHTML = "";
