@@ -348,6 +348,7 @@
   .wl-hero{max-width:1200px;margin:0 auto;padding:8px 20px 34px;display:flex;flex-direction:column;gap:14px;}
   .wl-date{font-size:14px;color:#B9CCD6;}
   .wl-hero .hero-live{margin-top:6px;font-size:15px;font-weight:600;color:#ffb35c;}
+  .wl-hero .hero-live.fc{color:rgba(255,255,255,.78);font-weight:500;}
   .wl-hero h1{margin:0;font-family:var(--head-font);font-size:clamp(26px,4.2vw,44px);line-height:1.12;letter-spacing:-0.02em;font-weight:700;}
   .wl-hero .controls{background:transparent;border:0;box-shadow:none;padding:0;margin:0;gap:12px 24px;}
   .wl-hero .control-group label{color:#9FB6C2;}
@@ -1082,12 +1083,16 @@ function renderWindiestCard() {
       // wind can still be up (heroLive, from the live updates).
       hero.textContent = foilMode ? `No spot reaches about 2ft of waves ${restWord}` : `The forecast has no spot at ${rangeLabel()} ${restWord}`;
     }
+    // Keep the forecast's line; applyLiveHero swaps in a live spot when one is on.
+    hero.dataset.fc = hero.textContent;
+    hero.dataset.picks = picks.length && !foilMode ? "1" : foilMode ? "foil" : "0";
+    applyLiveHero();
   }
   if (!picks.length && foilMode) { card.style.display = "none"; return; }
   card.style.display = "block";
   if (!picks.length) {
     const day = dayLbl === "Today" ? "today" : dayLbl;
-    body.innerHTML = `No windy spots ${day} for ${rangeLabel()}. Try ${minKt > 8 ? "a lighter range or " : ""}another day.`;
+    body.innerHTML = `The forecast has no windy spots ${day} for ${rangeLabel()}. Try ${minKt > 8 ? "a lighter range or " : ""}another day.`;
     return;
   }
   body.innerHTML = `<div class="top-picks">${picks.map((r, i) => topPickHtml(r, i)).join("")}</div>`;
@@ -1170,6 +1175,46 @@ function renderEpicCard() {
   ).join("<br>");
 }
 
+// The headline when the live wind is ahead of the forecast (Guillermo, Dec 15
+// 2026: "The forecast has no spot at 8kt+" over a live 14kt looked wrong).
+// A spot is live on when its newest update today is "on". With no forecast
+// pick, the headline becomes the live spot and the forecast's line moves
+// under it; with a pick, the pick stays and a line under it names the live
+// spot. Nothing live: the forecast's headline as it was.
+function liveOnNow() {
+  let w = null;
+  try { w = liveObs?.watch; } catch { return []; }
+  const dateStr = dayBuckets()[selectedDayIndex];
+  if (!w || !dateStr || w.date !== dateStr || !Array.isArray(w.updates)) return [];
+  const seen = new Set(), on = [];
+  for (const u of [...w.updates].reverse()) {
+    if (u.id === "upstream" || seen.has(u.id)) continue;
+    seen.add(u.id);
+    if (u.kind === "on") on.push(u);
+  }
+  return on;
+}
+function applyLiveHero() {
+  const hero = document.getElementById("heroHeadline");
+  const line = document.getElementById("heroLive");
+  if (!hero || !line || hero.dataset.fc == null) return;
+  const on = liveOnNow();
+  if (!on.length || hero.dataset.picks === "foil") { hero.textContent = hero.dataset.fc; line.style.display = "none"; return; }
+  const m = /^(.*?) (?:is|are) on: (.*?)(?:, the forecast|, from a direction|\.\s|\.$)/.exec(on[0].text) || [];
+  const name = m[1] || "a spot", reading = (m[2] || "").replace(/^The /, "the ");
+  const more = on.length > 1 ? ` ${on.length - 1} more live below.` : " See Live updates below.";
+  if (hero.dataset.picks === "1") {
+    hero.textContent = hero.dataset.fc;
+    line.className = "hero-live";
+    line.textContent = `⚡ Also live now: ${name}${reading ? `, ${reading}` : ""}.${more}`;
+  } else {
+    hero.textContent = `Live now: ${name}${reading ? `, ${reading}` : ""}`;
+    line.className = "hero-live fc";
+    line.textContent = `${hero.dataset.fc.replace(/^The forecast has/, "The forecast had")}.${more}`;
+  }
+  line.style.display = "block";
+}
+
 // Live updates (Dec 15 2026): today's tab only, newest first, the first 4
 // then "earlier". Text from the chat worker, so set with textContent.
 function renderLiveUpdates() {
@@ -1180,13 +1225,7 @@ function renderLiveUpdates() {
   try { w = liveObs?.watch; } catch { /* liveObs is declared further down; not ready on the first render */ }
   const dateStr = dayBuckets()[selectedDayIndex];
   const list = w && dateStr && w.date === dateStr && Array.isArray(w.updates) ? [...w.updates].reverse() : [];
-  // Under the headline: a spot is on right now when its newest update is "on".
-  const heroLive = document.getElementById("heroLive");
-  if (heroLive) {
-    const newest = {};
-    for (const u of list) if (u.id !== "upstream" && !(u.id in newest)) newest[u.id] = u.kind;
-    heroLive.style.display = Object.values(newest).includes("on") ? "block" : "none";
-  }
+  applyLiveHero();
   if (!list.length) { card.style.display = "none"; return; }
   card.style.display = "block";
   body.innerHTML = "";
