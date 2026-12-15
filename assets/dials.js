@@ -39,7 +39,7 @@ export const DIAL_CSS = `
   .dial:hover{background:rgba(127,140,170,.08)}
   .dial:focus-visible{outline:2px solid #2f7fe0}
   .sc-back{position:fixed;inset:0;background:rgba(10,16,30,.45);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px}
-  .sc-box{background:var(--panel,#fff);color:var(--text,#1b2438);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.3);width:100%;max-width:520px;padding:14px 14px 10px;position:relative}
+  .sc-box{background:var(--panel,#fff);color:var(--text,#1b2438);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.3);width:100%;max-width:520px;padding:14px 14px 10px;position:relative;max-height:calc(100dvh - 32px);overflow-y:auto}
   .sc-box h3{margin:0 30px 2px 0;font-size:16px}
   .sc-box .sc-sub{font-size:12.5px;color:var(--muted,#5c6685);margin-bottom:6px}
   .sc-box .sc-x{position:absolute;top:8px;right:8px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--muted,#5c6685);padding:4px 8px}
@@ -47,6 +47,8 @@ export const DIAL_CSS = `
   .sc-box .sc-key{font-size:12px;color:var(--muted,#5c6685);display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
   .sc-box .sc-key i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
   .sc-box .sc-src{font-size:11px;color:var(--muted,#5c6685);margin-top:6px}
+  .sc-box .sc-wh{font-size:13px;font-weight:700;margin:10px 0 2px}
+  .sc-box .sc-sw{display:inline-block;width:14px;height:9px;border-radius:2px;vertical-align:middle;margin-right:4px;background:rgba(47,111,214,.25);border-top:2px solid #2f6fd6}
   .dial svg{width:100%;max-width:100px;display:block;margin:0 auto}
   .dial .n{font-size:11px;font-weight:600;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.4px}
   @media (max-width:380px){.dial .n{font-size:9.5px;letter-spacing:-.5px}}
@@ -392,23 +394,62 @@ function hbPoints(json, id) {
   return arr(ts.wind_speed).map((p) => ({ at: Date.parse(p.time), kt: p.value, gust: gust.get(p.time) ?? null, deg: dir.get(p.time) ?? null }))
     .filter((p) => isFinite(p.at) && isFinite(p.kt));
 }
+// Live waves under the wind graph (Guillermo, Dec 15 2026: in the pop up,
+// not on the dials). Same buoy history feed as the wind: significant wave
+// height (average of the biggest third of the waves), metres to feet, and
+// the peak period in seconds.
+function hbWaves(json, id) {
+  const ts = json?.[id]?.timeseries;
+  if (!ts) return [];
+  const per = new Map(arr(ts.wave_period_peak).map((p) => [p.time, p.value]));
+  return arr(ts.wave_height_sig).map((p) => ({ at: Date.parse(p.time), ft: Math.round(p.value * 3.28084 * 10) / 10, s: per.get(p.time) ?? null }))
+    .filter((p) => isFinite(p.at) && isFinite(p.ft));
+}
 const degOf = (st) => (isFinite(st?.dir_deg) ? st.dir_deg : DIRS16.indexOf(st?.dir) >= 0 ? DIRS16.indexOf(st.dir) * 22.5 : null);
 export async function stationDay(code, { chatUrl = "", live = null, nowMs = Date.now() } = {}) {
-  let pts = [];
+  let pts = [], waves = [];
   if (code === "kiteloop") {
     const r = await fetch(`${chatUrl}/day?code=kiteloop`);
     if (r.ok) pts = (await r.json()).points || [];
   } else if (HB[code]) {
-    pts = hbPoints(await feed(HB[code][0]), HB[code][1]);
+    const json = await feed(HB[code][0]);
+    pts = hbPoints(json, HB[code][1]);
+    if (HB[code][0] === "b") waves = hbWaves(json, HB[code][1]);
   }
   // Today in BC time (fixed UTC-7); before 9am, the last 12 hours instead.
   const midnight = Date.parse(`${bcDate(nowMs)}T00:00:00-07:00`);
   const from = nowMs - midnight < 9 * 3600000 ? nowMs - 12 * 3600000 : midnight;
   pts = pts.filter((p) => p.at >= from && p.at <= nowMs + 5 * 60000).sort((a, b) => a.at - b.at);
+  waves = waves.filter((p) => p.at >= from && p.at <= nowMs + 5 * 60000).sort((a, b) => a.at - b.at);
   if (live && isFinite(live.at) && live.at >= from && (!pts.length || live.at > pts[pts.length - 1].at + 5 * 60000)) {
     pts.push({ at: live.at, kt: live.kt, gust: live.gust ?? null, deg: degOf(live) });
   }
-  return { from, pts };
+  return { from, pts, waves };
+}
+// Waves in feet on the same time axis as the wind graph above it.
+export function waveChartSvg({ from, pts, waves }, nowMs = Date.now()) {
+  const W = 340, H = 92, L = 26, R = 8, T = 14, B = 22;
+  const to = Math.max(nowMs, pts?.length ? pts[pts.length - 1].at : nowMs, waves.length ? waves[waves.length - 1].at : nowMs);
+  const top = Math.max(2, Math.ceil(Math.max(...waves.map((w) => w.ft)) + 0.5));
+  const x = (t) => L + (W - L - R) * (t - from) / Math.max(1, to - from);
+  const y = (v) => T + (H - T - B) * (1 - v / top);
+  let g = "";
+  const stepV = top > 6 ? 2 : 1;
+  for (let v = 0; v <= top; v += stepV) g += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="currentColor" stroke-opacity="${v === 0 ? .35 : .1}"/><text x="${L - 4}" y="${(y(v) + 3.5).toFixed(1)}" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".6">${v}</text>`;
+  const step = (to - from) > 12 * 3600000 ? 3 : 2;
+  for (let t = Math.ceil(from / 3600000) * 3600000; t <= to; t += 3600000) {
+    const hBC = new Date(t - 7 * 3600000).getUTCHours();
+    if (hBC % step) continue;
+    g += `<text x="${x(t).toFixed(1)}" y="${H - 6}" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity=".6">${((hBC + 11) % 12) + 1}${hBC < 12 ? "am" : "pm"}</text>`;
+  }
+  const P = waves.map((w) => `${x(w.at).toFixed(1)},${y(w.ft).toFixed(1)}`);
+  if (waves.length > 1) g += `<polygon fill="rgba(47,111,214,.22)" points="${x(waves[0].at).toFixed(1)},${y(0).toFixed(1)} ${P.join(" ")} ${x(waves[waves.length - 1].at).toFixed(1)},${y(0).toFixed(1)}"/><polyline fill="none" stroke="#2f6fd6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${P.join(" ")}"/>`;
+  // A few labels: first, middle and newest, when there is room.
+  const lab = (w, anchor) => `<text x="${x(w.at).toFixed(1)}" y="${(y(w.ft) - 5).toFixed(1)}" font-size="9.5" font-weight="700" text-anchor="${anchor}" fill="#2f6fd6">${w.ft}ft${w.s ? ` · ${Math.round(w.s)}s` : ""}</text>`;
+  const last = waves[waves.length - 1];
+  if (waves.length >= 5) { g += lab(waves[0], "start") + lab(waves[Math.floor(waves.length / 2)], "middle"); }
+  g += lab(last, waves.length > 1 ? "end" : "middle") + `<circle cx="${x(last.at).toFixed(1)}" cy="${y(last.ft).toFixed(1)}" r="3.2" fill="#2f6fd6"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wave height today">${g}</svg>`;
 }
 export function dayChartSvg({ from, pts }, nowMs = Date.now()) {
   const W = 340, H = 170, L = 26, R = 8, T = 24, B = 22;
@@ -447,6 +488,16 @@ export function dayChartSvg({ from, pts }, nowMs = Date.now()) {
   if (last) g += `<circle cx="${x(last.at).toFixed(1)}" cy="${y(last.kt).toFixed(1)}" r="3.2" fill="#189863"/>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wind and gust today">${g}</svg>`;
 }
+// "Waves now 2.3ft, 4 seconds apart, building." Trend over about 3 hours.
+function waveSummary(waves) {
+  if (!waves?.length) return "";
+  const w = waves[waves.length - 1];
+  const old = Date.now() - w.at > 3 * 3600000;
+  const ago = waves.filter((p) => p.at <= w.at - 2.5 * 3600000).pop();
+  const d = ago ? w.ft - ago.ft : 0;
+  const trend = !ago ? "" : d >= 0.5 ? ", building" : d <= -0.5 ? ", easing" : ", steady";
+  return `<br>Waves ${old ? `last read at ${clockOf(w.at)}` : "now"} ${w.ft}ft${w.s ? `, ${Math.round(w.s)} seconds apart` : ""}${old ? "" : trend}.`;
+}
 let scOpen = null;
 export function closeStationChart() { if (scOpen) { scOpen.remove(); scOpen = null; } }
 // def: a DIAL_STATIONS or MAP_STATIONS entry, or { code } (looked up here).
@@ -470,8 +521,9 @@ export async function openStationChart(code, { chatUrl = "", live = null } = {})
     const peak = day.pts.reduce((a, b) => ((b.gust ?? b.kt) > (a.gust ?? a.kt) ? b : a));
     body.innerHTML = dayChartSvg(day)
       + `<div class="sc-key"><span><i style="background:#189863"></i>Wind</span><span><i style="background:#e3a33a"></i>Gust</span><span>Arrows: where it blows</span><span>Dashed green: 12kt</span></div>`
-      + `<div class="sc-sub" style="margin-top:6px">Now ${Math.round(last.kt)}${last.gust != null ? ` gusting ${Math.round(last.gust)}` : ""}kt at ${clockOf(last.at)}. Strongest today ${Math.round(peak.gust ?? peak.kt)}kt at ${clockOf(peak.at)}.</div>`
-      + `<div class="sc-src">${code === "kiteloop" ? "Squamish terminal sensor via Kiteloop" : "Hourly readings: Environment Canada, NOAA and the City of Surrey, via halibutbank.ca"}, plus the newest live reading.</div>`;
+      + (day.waves?.length ? `<div class="sc-wh">Waves (feet)</div>` + waveChartSvg(day) + `<div class="sc-key"><span><b class="sc-sw"></b>Wave height, with the seconds between waves</span></div>` : "")
+      + `<div class="sc-sub" style="margin-top:6px">Now ${Math.round(last.kt)}${last.gust != null ? ` gusting ${Math.round(last.gust)}` : ""}kt at ${clockOf(last.at)}. Strongest today ${Math.round(peak.gust ?? peak.kt)}kt at ${clockOf(peak.at)}.${waveSummary(day.waves)}</div>`
+      + `<div class="sc-src">${code === "kiteloop" ? "Squamish terminal sensor via Kiteloop" : "Hourly readings: Environment Canada, NOAA and the City of Surrey, via halibutbank.ca"}, plus the newest live reading.${day.waves?.length ? " Wave height is the average of the biggest third of the waves." : ""}</div>`;
   } catch {
     if (scOpen === back) body.textContent = "Couldn't load today's readings. Try again in a minute.";
   }

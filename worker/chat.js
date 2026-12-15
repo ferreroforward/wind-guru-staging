@@ -368,7 +368,16 @@ function crescentText(json) {
     const waves = x.waves_ft != null ? `, waves ${x.waves_ft}ft${x.period_s ? ` at ${x.period_s}s` : ""}${x.waves_peak_ft ? ` (biggest ${x.waves_peak_ft}ft)` : ""}` : "";
     lines.push(`${name}, ${t}: ${wind}${waves}${x.sea_c != null ? `, water ${x.sea_c}°C` : ""}`);
   }
-  return `${lines.join("\n")}\n(The Crescent Beach Ocean station is the live wind and waves for Boundary Bay and Crescent Beach, and a guide for White Rock East on S to SE winds. Data from the City of Surrey via halibutbank.ca.)`;
+  // Open water waves at the Environment Canada buoys (Dec 15 2026), same
+  // feed. Their wind comes from EC above; only the waves are added here.
+  for (const [id, name] of [["4600304", "English Bay buoy"], ["4600146", "Halibut Bank buoy"], ["4600303", "Southern Georgia Strait buoy"]]) {
+    const b = json?.[id];
+    const at = Date.parse(b?.observation_time);
+    if (!b || b.stale || b.status === "down" || !isFinite(at) || !isFinite(b.wave_height_sig)) continue;
+    const t = new Date(at).toLocaleTimeString("en-US", { timeZone: BC_TZ, hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" AM", "am").replace(" PM", "pm");
+    lines.push(`${name} waves, ${t}: ${r1(b.wave_height_sig * 3.28084)}ft${isFinite(b.wave_period_peak) ? ` at ${r1(b.wave_period_peak)}s` : ""} (open water, bigger than at the beach)`);
+  }
+  return `${lines.join("\n")}\n(The Crescent Beach Ocean station is the live wind and waves for Boundary Bay and Crescent Beach, and a guide for White Rock East on S to SE winds. Data from the City of Surrey and Environment Canada via halibutbank.ca.)`;
 }
 // Upstream stations (Guillermo, Dec 10 2026): on S to SE days the wind
 // reaches Cherry Point (WA), Bellingham Airport and Saturna (East Point)
