@@ -1545,11 +1545,130 @@ async function runWatch(env, nowMs = Date.now()) {
   const before = await env.CHAT_KV.get(WATCH_KEY);
   let rec = null;
   try { rec = before ? JSON.parse(before) : null; } catch {}
+  const seen = new Set((rec?.updates || []).map((u) => `${u.at}|${u.id}|${u.kind}`));
   rec = watchStep(rec, latest, af, nowMs);
+  // Owner watch email (Dec 16 2026): new "on" and upstream posts plus the
+  // private notes. Only with WATCH_EMAIL set.
+  if (env.WATCH_EMAIL) {
+    try {
+      const posted = rec.updates.filter((u) => u.kind !== "off" && !seen.has(`${u.at}|${u.id}|${u.kind}`)).map((u) => u.text);
+      const lines = [...posted, ...ownerNotes(rec, obs, latest, af, nowMs)];
+      if (lines.length || rec.own?.outbox?.length) await sendOwnerWatch(env, rec, lines);
+    } catch (e) { console.error("owner watch", e); }
+  }
   const after = JSON.stringify(rec);
   if (after !== before) await env.CHAT_KV.put(WATCH_KEY, after, { expirationTtl: 2 * 86400 });
   return { updates: rec.updates.length };
 }
+// ==================== Owner watch email (Dec 16 2026) ====================
+// Guillermo, Dec 16 2026: move his daytime watch (a Claude task on his
+// computer, every 2 hours) onto the site. Same 10 minute cron, no AI. It
+// emails ONE address, set as the plain variable WATCH_EMAIL in the
+// worker's Cloudflare settings (never in this file: the repo is public).
+// Without WATCH_EMAIL it does nothing. Private: none of this shows on the
+// pages (watchPublic only hands out rec.updates).
+// It sends, once each, in daylight:
+//  - every live update "on" post and upstream heads up (as posted on the page),
+//  - a spot reaching 20kt or more from a working direction (confirmed by a
+//    second reading and a neighbour, like the live updates), once a day per spot,
+//  - the forecast's pick running behind: the spot with the best 12kt odds
+//    this hour (60%+) whose station reads 5kt or more under the station
+//    forecast, or out of its working directions, for two readings; once a
+//    day per spot (not for the Crescent Beach station spots: no station
+//    forecast there),
+//  - the setup switching: Vancouver minus Pemberton moving 2 hPa or more in
+//    3 hours (at most once every 3 hours), or Pam Rocks flipping between
+//    north and south (5kt or more each side).
+// Never Steveston (not a watch spot), never a Squamish outflow (its only
+// test is the inflow).
+function ownerNotes(rec, obs, latest, af, nowMs) {
+  const date = rec.date;
+  const own = rec.own || (rec.own = { big: {}, fail: {}, pend: {}, pamSide: null, pressAt: 0 });
+  const notes = [];
+  const light = daylightMs(date);
+  const late = nowMs > light.last - 30 * 60000;
+  const twice = (key, code, x) => {
+    if (HOURLY_STATIONS.has(code)) { delete own.pend[key]; return true; }
+    const first = own.pend[key];
+    if (first != null && x.at - first >= 8 * 60000 && x.at - first <= 45 * 60000) { delete own.pend[key]; return true; }
+    if (first == null || x.at - first > 45 * 60000) own.pend[key] = x.at;
+    return false;
+  };
+  const stName = (code) => { const t = WATCH_STATION_SHORT[code]; return t.charAt(0).toUpperCase() + t.slice(1); };
+  // 20kt or more from a working direction.
+  for (const spot of WATCH_SPOTS) {
+    const x = latest[spot.st];
+    const key = `big:${spot.id}`;
+    if (own.big[spot.id] || late || !fresh(x, nowMs)) continue;
+    const test = watchTest(spot, x);
+    if (!test || x.kt < 20 || !neighbourAgrees(spot.st, x, latest, nowMs)) { delete own.pend[key]; continue; }
+    if (!twice(key, spot.st, x)) continue;
+    own.big[spot.id] = true;
+    const h = af ? forecastHour(af, spot.id, date, nowMs) : null;
+    const fc = h && h.st != null && spot.st !== "crpile" ? ` The forecast had ${h.st} there this hour.` : h && h.kt != null ? ` The forecast had ${spot.name || SPOT_NAMES[spot.id]} at ${h.kt} this hour.` : "";
+    notes.push(`${spot.name || SPOT_NAMES[spot.id]} at 20kt+: ${stName(spot.st)} ${windWords(x)} at ${hm(x.at)}.${fc}`);
+  }
+  // The forecast's pick running behind.
+  if (af && !late) {
+    let pick = null;
+    for (const spot of WATCH_SPOTS) {
+      if (spot.st === "crpile") continue;
+      const h = forecastHour(af, spot.id, date, nowMs);
+      const odds = h?.odds?.[12] ?? 0;
+      if (h && h.ok && h.st != null && odds >= 60 && (!pick || odds > pick.odds)) pick = { spot, h, odds };
+    }
+    if (pick && !own.fail[pick.spot.id]) {
+      const { spot, h } = pick;
+      const x = latest[spot.st];
+      const key = `fail:${spot.id}`;
+      const outOfDir = x && !spot.tests.some((t) => inArc(watchDeg(x), t.from, t.to));
+      if (fresh(x, nowMs) && (x.kt <= h.st - 5 || outOfDir)) {
+        if (twice(key, spot.st, x)) {
+          own.fail[spot.id] = true;
+          notes.push(`The forecast's pick is running behind: ${spot.name || SPOT_NAMES[spot.id]} had ${pick.odds}% for 12kt+ this hour, but ${WATCH_STATION_SHORT[spot.st]} reads ${x.dir === "calm" ? "calm" : windWords(x)} at ${hm(x.at)}${outOfDir ? ", out of its working directions" : `, the forecast had ${h.st} there`}.`);
+        }
+      } else delete own.pend[key];
+    }
+  }
+  // The setup switching.
+  const rows = (obs?.pressure_history || []).filter((r) => r && Number.isFinite(r.at)).sort((a, b) => a.at - b.at);
+  const withGap = rows.filter((r) => r.gap != null);
+  const now = withGap[withGap.length - 1];
+  if (now && nowMs - now.at <= 2 * 3600000 && nowMs - own.pressAt >= 3 * 3600000) {
+    const then = withGap.filter((r) => r.at <= now.at - 2.5 * 3600000 && r.at >= now.at - 3.5 * 3600000).pop();
+    if (then && Math.abs(now.gap - then.gap) >= 2) {
+      own.pressAt = nowMs;
+      const toward = now.gap < then.gap ? "toward outflow" : "toward inflow";
+      notes.push(`Setup switching: Vancouver minus Pemberton went from ${signedHpa(then.gap)} to ${signedHpa(now.gap)} hPa between ${hm(then.at)} and ${hm(now.at)} (${toward}).`);
+    }
+  }
+  const pam = rows.filter((r) => r.pam_dir && r.pam_kt != null && r.pam_kt >= 5 && (hasNorth(r.pam_dir) !== hasSouth(r.pam_dir))).pop();
+  if (pam && nowMs - pam.at <= 2 * 3600000) {
+    const side = hasNorth(pam.pam_dir) ? "north" : "south";
+    if (own.pamSide && own.pamSide !== side) notes.push(`Pam Rocks flipped to ${side === "north" ? "an outflow" : "an inflow"}: ${pam.pam_dir} ${Math.round(pam.pam_kt)} at ${hm(pam.at)}.`);
+    own.pamSide = side;
+  }
+  return notes;
+}
+// Sends what's new (live update posts plus ownerNotes) to WATCH_EMAIL. Lines
+// wait in rec.own.outbox when a send fails, and go with the next one.
+async function sendOwnerWatch(env, rec, lines) {
+  const own = rec.own || (rec.own = { big: {}, fail: {}, pend: {}, pamSide: null, pressAt: 0 });
+  own.outbox = [...(own.outbox || []), ...lines].slice(-20);
+  if (!own.outbox.length || !env.WATCH_EMAIL || !env.RESEND_API_KEY) return false;
+  const first = own.outbox[0];
+  const subject = `Watch: ${first.length > 70 ? first.slice(0, first.lastIndexOf(" ", 68)) + "…" : first}${own.outbox.length > 1 ? ` and ${own.outbox.length - 1} more` : ""}`;
+  const site = env.SITE_URL || SITE_URL;
+  const nowUrl = `${site}now.html`;
+  const footer = `Forecaster watch for the site owner, from the chat worker. To stop it, remove WATCH_EMAIL from the worker's variables.`;
+  const ok = await sendEmail(env, env.WATCH_EMAIL, subject,
+    `${own.outbox.join("\n\n")}\n\nLive wind: ${nowUrl}\n\n${footer}`,
+    emailHtml([...own.outbox.map((l) => esc(l)), `<a href="${esc(nowUrl)}" style="${BTN}">See the live wind</a>`], esc(footer)));
+  if (ok) own.outbox = [];
+  return ok;
+}
+// ================== end of owner watch email ==================
+
 // What the pages get: today's updates only.
 async function watchPublic(env) {
   try {
@@ -1563,7 +1682,7 @@ async function watchPublic(env) {
 
 export default {
   // Exposed only for tests; Cloudflare ignores extra keys on the default export.
-  _test: { parseEcPast24, obsText, validMessages, costUsd, jscaText, terminalText, validReport, newId, parseSwob, swobPressure, pressureRow, updatePressureHistory, ecDated, ecHistRows, histText, pageHistory, jscaSeries, terminalSeries, hourAgo, checkMinute, validRules, squamishSignal, stationHit, daylightMs, runAlerts, watchStep, runWatch, watchPublic },
+  _test: { parseEcPast24, obsText, validMessages, costUsd, jscaText, terminalText, validReport, newId, parseSwob, swobPressure, pressureRow, updatePressureHistory, ecDated, ecHistRows, histText, pageHistory, jscaSeries, terminalSeries, hourAgo, checkMinute, validRules, squamishSignal, stationHit, daylightMs, runAlerts, watchStep, runWatch, watchPublic, ownerNotes, sendOwnerWatch },
   async scheduled(event, env, ctx) {
     const t = event.scheduledTime || Date.now();
     ctx.waitUntil(runAlerts(env, t).then(async (r) => {
