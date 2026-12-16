@@ -1455,9 +1455,19 @@ function watchOnText(spot, x, test, h) {
   }
   return parts.join(" ");
 }
-function watchOffText(spot, x) {
+function watchOffText(spot, x, h) {
   const st = WATCH_STATION_SHORT[spot.st];
-  return `${spot.name || SPOT_NAMES[spot.id]} easing: ${st.charAt(0).toUpperCase() + st.slice(1)} ${x.dir === "calm" ? "calm" : windWords(x)}.`;
+  const fc = h && h.st != null && spot.st !== "crpile" ? `, the forecast had ${h.st} there this hour` : "";
+  return `${spot.name || SPOT_NAMES[spot.id]} easing: ${st.charAt(0).toUpperCase() + st.slice(1)} ${x.dir === "calm" ? "calm" : windWords(x)}${fc}.`;
+}
+// Dec 16 2026 (Guillermo: the owner email said Porteau died while the page
+// still said "Live now"): a spot the forecast expected (60%+ for 12kt this
+// hour) whose station reads under the spot's line and 5kt or more under the
+// station forecast posts once a day that it's behind the forecast. Kind
+// "off", so the pages show it greyed and stop calling the spot live.
+function watchBehindText(spot, x, h) {
+  const st = WATCH_STATION_SHORT[spot.st];
+  return `${spot.name || SPOT_NAMES[spot.id]} is behind the forecast: ${st.charAt(0).toUpperCase() + st.slice(1)} ${x.dir === "calm" ? "calm" : windWords(x)} at ${hm(x.at)}, the forecast had ${h.st} there this hour.`;
 }
 // Upstream heads up: the readings at 25+ from 120 to 220, or null.
 function upstreamHits(latest, nowMs) {
@@ -1481,7 +1491,7 @@ function watchStep(rec, latest, af, nowMs) {
   const light = daylightMs(date);
   if (nowMs < light.first || nowMs > light.last) return rec;
   const late = nowMs > light.last - 30 * 60000;
-  const post = (id, kind, x, text) => rec.updates.push({ at: x.at, id, kind, text });
+  const post = (id, kind, x, text, st) => rec.updates.push({ at: x.at, id, kind, text, ...(st ? { st } : {}) });
   // A condition seen in this reading: hourly stations count at once, the rest
   // need a second, newer reading 8 to 45 minutes after the first.
   const confirm = (key, code, x) => {
@@ -1498,22 +1508,29 @@ function watchStep(rec, latest, af, nowMs) {
     const test = watchTest(spot, x);
     if (!s.on) {
       delete rec.pend[`${spot.id}:off`];
+      // Behind the forecast (see watchBehindText), once a day.
+      const hb = af && !late && !s.behind ? forecastHour(af, spot.id, date, nowMs) : null;
+      if (hb && hb.ok && hb.st != null && spot.st !== "crpile" && (hb.odds?.[12] ?? 0) >= 60 && !test && x.kt <= hb.st - 5) {
+        if (confirm(`${spot.id}:behind`, spot.st, x)) { s.behind = true; post(spot.id, "off", x, watchBehindText(spot, x, hb), spot.st); }
+      } else delete rec.pend[`${spot.id}:behind`];
       if (!test || late || s.n >= WATCH_MAX_ON || !af) { delete rec.pend[`${spot.id}:on`]; continue; }
       const h = forecastHour(af, spot.id, date, nowMs);
       const expected = h && h.ok && (h.odds?.[12] ?? 0) >= 40;
       if (expected || !neighbourAgrees(spot.st, x, latest, nowMs)) { delete rec.pend[`${spot.id}:on`]; continue; }
       if (!confirm(`${spot.id}:on`, spot.st, x)) continue;
       s.on = true; s.n++;
-      post(spot.id, "on", x, watchOnText(spot, x, test, h));
+      post(spot.id, "on", x, watchOnText(spot, x, test, h), spot.st);
     } else {
       delete rec.pend[`${spot.id}:on`];
       // Eased: under the line by 2 or more, or out of the working directions.
+      // Hourly stations (Pam Rocks, the buoys) ease as soon as they read
+      // under the line: one reading is an hour, too long to wait.
       const line = spot.tests.find((t) => inArc(watchDeg(x), t.from, t.to));
-      const holding = line && x.kt >= line.min - 2;
+      const holding = line && x.kt >= line.min - (HOURLY_STATIONS.has(spot.st) ? 0 : 2);
       if (holding) { delete rec.pend[`${spot.id}:off`]; continue; }
       if (!confirm(`${spot.id}:off`, spot.st, x)) continue;
       s.on = false;
-      post(spot.id, "off", x, watchOffText(spot, x));
+      post(spot.id, "off", x, watchOffText(spot, x, af ? forecastHour(af, spot.id, date, nowMs) : null), spot.st);
     }
   }
   // Upstream heads up, once per episode.
@@ -1551,7 +1568,7 @@ async function runWatch(env, nowMs = Date.now()) {
   // private notes. Only with WATCH_EMAIL set.
   if (env.WATCH_EMAIL) {
     try {
-      const posted = rec.updates.filter((u) => u.kind !== "off" && !seen.has(`${u.at}|${u.id}|${u.kind}`)).map((u) => u.text);
+      const posted = rec.updates.filter((u) => !seen.has(`${u.at}|${u.id}|${u.kind}`)).map((u) => u.text);
       const lines = [...posted, ...ownerNotes(rec, obs, latest, af, nowMs)];
       if (lines.length || rec.own?.outbox?.length) await sendOwnerWatch(env, rec, lines);
     } catch (e) { console.error("owner watch", e); }
@@ -1568,14 +1585,11 @@ async function runWatch(env, nowMs = Date.now()) {
 // Without WATCH_EMAIL it does nothing. Private: none of this shows on the
 // pages (watchPublic only hands out rec.updates).
 // It sends, once each, in daylight:
-//  - every live update "on" post and upstream heads up (as posted on the page),
+//  - every live update post (on, easing, behind the forecast) and upstream heads up, as posted on the page,
 //  - a spot reaching 20kt or more from a working direction (confirmed by a
 //    second reading and a neighbour, like the live updates), once a day per spot,
-//  - the forecast's pick running behind: the spot with the best 12kt odds
-//    this hour (60%+) whose station reads 5kt or more under the station
-//    forecast, or out of its working directions, for two readings; once a
-//    day per spot (not for the Crescent Beach station spots: no station
-//    forecast there),
+//  - (the forecast's pick running behind is a public live update since
+//    Dec 16 2026, "behind the forecast", and is emailed like the others),
 //  - the setup switching: Vancouver minus Pemberton moving 2 hPa or more in
 //    3 hours (at most once every 3 hours), or Pam Rocks flipping between
 //    north and south (5kt or more each side).
@@ -1608,28 +1622,7 @@ function ownerNotes(rec, obs, latest, af, nowMs) {
     const fc = h && h.st != null && spot.st !== "crpile" ? ` The forecast had ${h.st} there this hour.` : h && h.kt != null ? ` The forecast had ${spot.name || SPOT_NAMES[spot.id]} at ${h.kt} this hour.` : "";
     notes.push(`${spot.name || SPOT_NAMES[spot.id]} at 20kt+: ${stName(spot.st)} ${windWords(x)} at ${hm(x.at)}.${fc}`);
   }
-  // The forecast's pick running behind.
-  if (af && !late) {
-    let pick = null;
-    for (const spot of WATCH_SPOTS) {
-      if (spot.st === "crpile") continue;
-      const h = forecastHour(af, spot.id, date, nowMs);
-      const odds = h?.odds?.[12] ?? 0;
-      if (h && h.ok && h.st != null && odds >= 60 && (!pick || odds > pick.odds)) pick = { spot, h, odds };
-    }
-    if (pick && !own.fail[pick.spot.id]) {
-      const { spot, h } = pick;
-      const x = latest[spot.st];
-      const key = `fail:${spot.id}`;
-      const outOfDir = x && !spot.tests.some((t) => inArc(watchDeg(x), t.from, t.to));
-      if (fresh(x, nowMs) && (x.kt <= h.st - 5 || outOfDir)) {
-        if (twice(key, spot.st, x)) {
-          own.fail[spot.id] = true;
-          notes.push(`The forecast's pick is running behind: ${spot.name || SPOT_NAMES[spot.id]} had ${pick.odds}% for 12kt+ this hour, but ${WATCH_STATION_SHORT[spot.st]} reads ${x.dir === "calm" ? "calm" : windWords(x)} at ${hm(x.at)}${outOfDir ? ", out of its working directions" : `, the forecast had ${h.st} there`}.`);
-        }
-      } else delete own.pend[key];
-    }
-  }
+  // The forecast's pick running behind: now a public live update (watchBehindText), emailed with the others.
   // The setup switching.
   const rows = (obs?.pressure_history || []).filter((r) => r && Number.isFinite(r.at)).sort((a, b) => a.at - b.at);
   const withGap = rows.filter((r) => r.gap != null);
@@ -1675,7 +1668,7 @@ async function watchPublic(env) {
     const rec = await env.CHAT_KV.get(WATCH_KEY, "json");
     const date = pacificParts().date;
     if (!rec || rec.date !== date) return { date, updates: [] };
-    return { date, updates: rec.updates.map(({ at, id, kind, text }) => ({ at, id, kind, text })) };
+    return { date, updates: rec.updates.map(({ at, id, kind, text, st }) => ({ at, id, kind, text, ...(st ? { st, st_name: WATCH_STATION_SHORT[st].replace(/^the /, "") } : {}) })) };
   } catch { return null; }
 }
 // ===================== end of live updates =====================

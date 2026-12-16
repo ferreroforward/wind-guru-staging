@@ -1193,6 +1193,9 @@ function epicLead() {
     const spotData = forecast.spots.find(s => s.id === sp.id);
     for (const w of epicWindowsForDay(spotData)) {
       if (isToday && Number(w.end.slice(0, 2)) < nowH) continue;
+      // The live wind says it isn't happening (its latest live update today
+      // is "easing" or "behind the forecast"): don't lead with it (Dec 16 2026).
+      if (isToday && liveLatestKind(sp.id) === "off") continue;
       if (!lead || (w.peak_kt ?? 0) > (lead.w.peak_kt ?? 0)) lead = { sp, spotData, w };
     }
   }
@@ -1222,6 +1225,24 @@ function renderEpicCard() {
 // pick, the headline becomes the live spot and the forecast's line moves
 // under it; with a pick, the pick stays and a line under it names the live
 // spot. Nothing live: the forecast's headline as it was.
+// The newest live update's kind today for a spot ("on", "off" or null).
+function liveLatestKind(id) {
+  let w = null;
+  try { w = liveObs?.watch; } catch { return null; }
+  if (!w || w.date !== dayBuckets()[0] || !Array.isArray(w.updates)) return null;
+  for (const u of [...w.updates].reverse()) if (u.id === id) return u.kind;
+  return null;
+}
+// The live spot's station as it reads now (Dec 16 2026: the headline kept
+// showing the 8am reading at noon), or null when it's not fresh.
+function liveNowReading(u) {
+  let st = null;
+  try { st = liveObs?.byCode?.[u.st] || null; } catch { return null; }
+  if (!st || !u.st_name || !(Date.now() - st.at < 100 * 60000) || st.kt == null) return null;
+  const g = st.gust != null && st.gust >= st.kt + 2 ? ` gusting ${Math.round(st.gust)}` : "";
+  return `${u.st_name} ${st.dir === "calm" ? "calm" : `${st.dir} ${Math.round(st.kt)}${g}`} at ${clockLabel(st.at)}`;
+}
+
 function liveOnNow() {
   let w = null;
   try { w = liveObs?.watch; } catch { return []; }
@@ -1245,7 +1266,7 @@ function applyLiveHero() {
   const on = liveOnNow();
   if (!on.length || hero.dataset.picks === "foil") { hero.textContent = hero.dataset.fc; line.style.display = "none"; return; }
   const m = /^(.*?) (?:is|are) on: (.*?)(?:, the forecast|, from a direction|\.\s|\.$)/.exec(on[0].text) || [];
-  const name = m[1] || "a spot", reading = (m[2] || "").replace(/^The /, "the ");
+  const name = m[1] || "a spot", reading = liveNowReading(on[0]) || (m[2] || "").replace(/^The /, "the ");
   const more = on.length > 1 ? ` ${on.length - 1} more live below.` : " See Live updates below.";
   if (hero.dataset.picks === "1") {
     hero.textContent = hero.dataset.fc;
@@ -2115,7 +2136,8 @@ async function refreshStations() {
     if (forecast) renderLiveUpdates();
     if (forecast) {
       if (applyLiveOutflowHold()) renderAll();
-      else { renderSurfaceObservations(); insertHowePanel(); if (firstLive) renderSpotCards(); }
+      // The headline and top cards read the live updates (epic lead, Dec 16 2026).
+      else { renderWindiestCard(); renderSurfaceObservations(); insertHowePanel(); if (firstLive) renderSpotCards(); }
     }
   } catch { /* the snapshot's readings stay */ }
   finally { obsFetching = false; }
