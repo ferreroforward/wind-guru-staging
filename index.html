@@ -480,6 +480,7 @@
   <div class="wl-hero">
     <div class="wl-date"><span id="heroDate"></span>Metro Vancouver and Howe Sound area</div>
     <h1 id="heroHeadline">Where to ride today</h1>
+    <div class="hero-live fc" id="heroAlso" style="display:none;"></div>
     <div class="hero-live" id="heroLive" style="display:none;">⚡ The live wind is ahead of the forecast right now: see Live updates below.</div>
   <div class="controls">
     <div class="control-group">
@@ -1063,8 +1064,15 @@ function renderWindiestCard() {
   // Sorted by the odds shown on each card, so #1 always has the highest
   // number (the Best bets list below also weighs model agreement).
   // A spot whose best hour has the wrong direction is not a top pick.
-  const picks = rankedSpotsForDay().filter(r => r.probability >= MIN_LIST_PROBABILITY && !r.hour.outflow_not_ridden && !r.spot.neverRecommend && (foilMode || r.hour.favorable_direction !== false))
-    .sort((x, y) => (foilMode ? (y.hour.waves?.ft ?? 0) - (x.hour.waves?.ft ?? 0) : 0) || y.probability - x.probability || y.score - x.score).slice(0, 4);
+  let picks = rankedSpotsForDay().filter(r => r.probability >= MIN_LIST_PROBABILITY && !r.hour.outflow_not_ridden && !r.spot.neverRecommend && (foilMode || r.hour.favorable_direction !== false))
+    .sort((x, y) => (foilMode ? (y.hour.waves?.ft ?? 0) - (x.hour.waves?.ft ?? 0) : 0) || y.probability - x.probability || y.score - x.score);
+  // An epic spot goes first (see epicLead), marked with 🔥 on its card.
+  const epic = epicLead();
+  if (epic) {
+    const r = picks.find(x => x.spot.id === epic.sp.id) || rankedSpotsForDay().find(x => x.spot.id === epic.sp.id);
+    if (r) picks = [{ ...r, epic: epic.w }, ...picks.filter(x => x.spot.id !== epic.sp.id)];
+  }
+  picks = picks.slice(0, 4);
   const eyebrow = document.querySelector("#windiestCard .windiest-eyebrow");
   if (eyebrow) eyebrow.firstChild.textContent = foilMode ? "🌊 Biggest waves, " : picks.length ? "💨 Top spots for your range, " : "💨 Wind for your range, ";
   // WindLocal header line (Dec 12 2026): the #1 pick in one sentence.
@@ -1072,7 +1080,19 @@ function renderWindiestCard() {
   const heroDate = document.getElementById("heroDate");
   const dayWord = dayLbl === "Today" ? "today" : dayLbl;
   if (heroDate) heroDate.textContent = `${dateStr ? new Date(dateStr + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) : ""} · `;
-  if (hero) {
+  const also = document.getElementById("heroAlso");
+  if (also) also.style.display = "none";
+  if (hero && epic) {
+    const w = epic.w, nm = TOP_PICK_NAMES[epic.sp.id] || epic.sp.name;
+    hero.textContent = `Best ${dayWord}: ${nm}, ${hourLabel(Number(w.start.slice(0, 2)))} to ${hourLabel(Number(w.end.slice(0, 2)))}, possible epic${w.peak_kt ? ` (up to ${w.peak_kt}kt)` : ""}`;
+    const next = picks.find(x => x.spot.id !== epic.sp.id);
+    if (also && next) { also.textContent = `Also good: ${TOP_PICK_NAMES[next.spot.id] || next.spot.name}, ${topPickWhen(next)}`; also.style.display = "block"; }
+    hero.dataset.fc = hero.textContent;
+    hero.dataset.picks = "1";
+    hero.dataset.lead = epic.sp.id;
+    applyLiveHero();
+  } else if (hero) {
+    hero.dataset.lead = picks.length && !foilMode ? picks[0].spot.id : "";
     if (picks.length) {
       const r = picks[0], when = topPickWhen(r);
       hero.textContent = `${foilMode ? "Biggest waves" : "Best"} ${dayWord}: ${TOP_PICK_NAMES[r.spot.id] || r.spot.name}, ${when}`;
@@ -1123,7 +1143,7 @@ function topPickWhen(r) {
 function topPickHtml(r, i) {
   const hours = hoursForSelectedDay(r.spotData);
   const run = topPickRun(r);
-  const when = topPickWhen(r);
+  const when = r.epic ? `${hourLabel(Number(r.epic.start.slice(0, 2)))} to ${hourLabel(Number(r.epic.end.slice(0, 2)))}` : topPickWhen(r);
   // Mini chart of the day (WindLocal, Dec 12 2026): one bar per daylight
   // hour, its height the wind (or waves in Foil assist), teal when good.
   const val = (h) => foilMode ? (h.waves?.ft ?? 0) * 4 : (h.speed_kt ?? 0);
@@ -1137,7 +1157,7 @@ function topPickHtml(r, i) {
   const badge = foilMode ? `${r.hour.waves?.ft ?? "–"}ft` : `${r.probability}%`;
   const second = foilMode ? `<b>${waveText(r.hour)}</b> · ${windInfo(r.hour)}` : `<b>${wind}</b>`;
   return `<button type="button" class="top-pick" data-spot="${r.spot.id}" title="Show ${r.spot.name}'s hours">
-    <div class="tp-head"><span class="tp-rank">#${i + 1}</span><span class="tp-odds bet-badge ${tierClass(r.probability)}">${badge}</span></div>
+    <div class="tp-head"><span class="tp-rank">#${i + 1}${r.epic ? " 🔥 Possible epic" : ""}</span><span class="tp-odds bet-badge ${tierClass(r.probability)}">${badge}</span></div>
     <div class="tp-name">${TOP_PICK_NAMES[r.spot.id] || r.spot.name}</div>
     <div class="tp-bars" aria-hidden="true">${bars}</div>
     <div class="tp-line">${when}</div>
@@ -1158,6 +1178,27 @@ function tideRangeText(w) {
   const t = (m) => (tideUnit() === "m" ? `${m.toFixed(1)}m` : `${(m * 3.28084).toFixed(1)}ft`);
   return `, ${trend} tide ${t(w.tide_start_m)} to ${t(w.tide_end_m)}`;
 }
+// Epic wins the headline (Guillermo, Dec 16 2026: "why would we say possible
+// epic day and not recommend it?"). An epic window still ahead or happening
+// on the selected day beats the odds ranking: that spot leads the headline
+// and the top cards, and the odds #1 moves to "Also good". Once the window
+// has passed today, the normal ranking is back.
+function epicLead() {
+  if (foilMode) return null;
+  const dates = dayBuckets(), isToday = selectedDayIndex === 0 && dates[0] === currentPacificHourString().slice(0, 10);
+  const nowH = Number(currentPacificHourString().slice(11, 13));
+  let lead = null;
+  for (const sp of SPOTS) {
+    if (sp.neverRecommend) continue;
+    const spotData = forecast.spots.find(s => s.id === sp.id);
+    for (const w of epicWindowsForDay(spotData)) {
+      if (isToday && Number(w.end.slice(0, 2)) < nowH) continue;
+      if (!lead || (w.peak_kt ?? 0) > (lead.w.peak_kt ?? 0)) lead = { sp, spotData, w };
+    }
+  }
+  return lead;
+}
+
 function renderEpicCard() {
   const card = document.getElementById("epicCard");
   const body = document.getElementById("epicBody");
@@ -1209,7 +1250,9 @@ function applyLiveHero() {
   if (hero.dataset.picks === "1") {
     hero.textContent = hero.dataset.fc;
     line.className = "hero-live";
-    line.textContent = `⚡ Also live now: ${name}${reading ? `, ${reading}` : ""}.${more}`;
+    const leadSp = SPOTS.find(sp => sp.id === hero.dataset.lead);
+    const same = leadSp && (name.includes(leadSp.name) || name.includes(TOP_PICK_NAMES[leadSp.id] || "\u0000"));
+    line.textContent = `⚡ ${same ? "Live now" : "Also live now"}: ${name}${reading ? `, ${reading}` : ""}.${more}`;
   } else {
     hero.textContent = `Live now: ${name}${reading ? `, ${reading}` : ""}`;
     line.className = "hero-live fc";
