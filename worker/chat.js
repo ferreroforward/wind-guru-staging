@@ -922,6 +922,9 @@ const ALERT_SENDER_INFO = "WindLocal, a free wind forecast by Guillermo Ferrero,
 // to send; it all goes to running the site).
 const COFFEE_URL = "https://buy.stripe.com/00wfZg2P27G82ry10k1wY00";
 const BTN = "display:inline-block;background:#F28C38;color:#0B2A3C;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:700";
+// The second button beside it (Dec 17 2026: "Visit the Site" and "Buy me Coffee" side by side).
+const BTN2 = "display:inline-block;background:#0E7C86;color:#FFFFFF;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:700;margin-left:8px";
+const twoButtons = (siteUrl) => `<a href="${esc(siteUrl)}" style="${BTN}">Visit the Site</a> <a href="${esc(COFFEE_URL)}" style="${BTN2}">☕ Buy me Coffee</a>`;
 // KEEP IN STEP (Guillermo, Dec 11 2026): whenever a station is added to or
 // removed from the dials or the map (assets/dials.js DIAL_STATIONS and
 // MAP_STATIONS), update this list and the STATIONS list in the alerts card
@@ -1310,12 +1313,12 @@ async function runAlerts(env, nowMs = Date.now()) {
     const nowUrl = `${env.SITE_URL || SITE_URL}now.html`;
     const coffeeLine = "These alerts cost money to send. If one got you on the water, please consider buying me a coffee: it all goes to keeping WindLocal running.";
     const ok = await sendEmail(env, s.email, subject,
-      `${hits.map((h) => h.line).join("\n\n")}\n\nSee the live wind: ${nowUrl}\n\nUse your own judgment, conditions change fast.\n\n☕ ${coffeeLine}\n${COFFEE_URL}\n\n${f.text}`,
+      `${hits.map((h) => h.line).join("\n\n")}\n\nVisit the site: ${nowUrl}\n\nUse your own judgment, conditions change fast.\n\n☕ ${coffeeLine}\n${COFFEE_URL}\n\n${f.text}`,
       emailHtml([
         ...hits.map((h) => esc(h.line)),
-        `<a href="${esc(nowUrl)}" style="${BTN}">See the live wind</a>`,
+        twoButtons(nowUrl),
         `Use your own judgment, conditions change fast.`,
-        `<span style="font-size:13.5px;color:#33505F">☕ These alerts cost money to send. If one got you on the water, please consider <a href="${esc(COFFEE_URL)}" style="color:#0E7C86;font-weight:700">buying me a coffee</a>: it all goes to keeping WindLocal running.</span>`,
+        `<span style="font-size:13.5px;color:#33505F">☕ These alerts cost money to send. If one got you on the water, please consider buying me a coffee: it all goes to keeping WindLocal running.</span>`,
       ], f.html), manageUrl);
     if (ok) {
       sent++;
@@ -1656,7 +1659,7 @@ async function sendOwnerWatch(env, rec, lines) {
   const footer = `Forecaster watch for the site owner, from the chat worker. To stop it, remove WATCH_EMAIL from the worker's variables.`;
   const ok = await sendEmail(env, env.WATCH_EMAIL, subject,
     `${own.outbox.join("\n\n")}\n\nLive wind: ${nowUrl}\n\n${footer}`,
-    emailHtml([...own.outbox.map((l) => esc(l)), `<a href="${esc(nowUrl)}" style="${BTN}">See the live wind</a>`], esc(footer)));
+    emailHtml([...own.outbox.map((l) => esc(l)), `<a href="${esc(nowUrl)}" style="${BTN}">Visit the Site</a>`], esc(footer)));
   if (ok) own.outbox = [];
   return ok;
 }
