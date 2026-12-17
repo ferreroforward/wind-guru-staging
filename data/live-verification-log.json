@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16T16:33:38.750Z",
+  "updated_at": "2026-12-17T14:59:35.333Z",
   "entries": [
     {
       "spot": "boundary-bay",
@@ -96,6 +96,19 @@
       "station": "White Rock, BC",
       "reasoning": "Forecast showed calm/mixed and live wind came in lighter still — models were on the right track, just a bit high.",
       "checked_at": "2026-08-15T03:05:00.396Z"
+    },
+    {
+      "spot": "erwin-park",
+      "time": "2026-12-17T07:00",
+      "forecasted": 6.8,
+      "actual": 9.9,
+      "ratio": 1.4558823529411766,
+      "source": "live-station",
+      "station": "Point Atkinson",
+      "regime": "outflow",
+      "mismatch": true,
+      "reasoning": "Forecast called outflow but under-shot it — the real pressure gradient may be stronger than the reference stations captured.",
+      "checked_at": "2026-12-17T14:59:35.333Z"
     },
     {
       "spot": "erwin-park",
@@ -495,6 +508,19 @@
       "station": "White Rock, BC",
       "reasoning": "Forecast showed calm/mixed and live wind came in lighter still — models were on the right track, just a bit high.",
       "checked_at": "2026-08-15T03:05:00.396Z"
+    },
+    {
+      "spot": "porteau-cove",
+      "time": "2026-12-17T07:00",
+      "forecasted": 0,
+      "actual": 12.1,
+      "ratio": 2.42,
+      "source": "live-station",
+      "station": "Pam Rocks (Howe Sound entrance)",
+      "regime": "calm",
+      "mismatch": true,
+      "reasoning": "Forecast showed calm/mixed but live wind is running well above that — likely an unmodeled local effect or a synoptic push none of the current signals caught.",
+      "checked_at": "2026-12-17T14:59:35.333Z"
     },
     {
       "spot": "porteau-cove",
@@ -1004,19 +1030,6 @@
       "checked_at": "2026-09-17T22:46:56.202Z"
     },
     {
-      "spot": "porteau-cove",
-      "time": "2026-09-16T21:00",
-      "forecasted": 9.4,
-      "actual": 1.9,
-      "ratio": 0.20212765957446807,
-      "source": "live-station",
-      "station": "Pam Rocks (Howe Sound entrance)",
-      "regime": "synoptic",
-      "mismatch": true,
-      "reasoning": "Synoptic regime, but the magnitude missed — model agreement was 44%, so spread between models likely explains some of the gap. This hour already had a rider-feedback adjustment applied.",
-      "checked_at": "2026-09-17T04:16:10.850Z"
-    },
-    {
       "spot": "white-rock-east",
       "time": "2026-11-04T08:00",
       "forecasted": 3.3,
@@ -1145,6 +1158,19 @@
       "mismatch": true,
       "reasoning": "Synoptic regime, but the magnitude missed — model agreement was 56%, so spread between models likely explains some of the gap.",
       "checked_at": "2026-08-28T02:19:42.599Z"
+    },
+    {
+      "spot": "garry-point",
+      "time": "2026-12-17T07:00",
+      "forecasted": 16.1,
+      "actual": 14,
+      "ratio": 0.8695652173913043,
+      "source": "live-station",
+      "station": "Sand Heads",
+      "regime": "synoptic",
+      "mismatch": false,
+      "reasoning": null,
+      "checked_at": "2026-12-17T14:59:35.333Z"
     },
     {
       "spot": "garry-point",
@@ -1654,17 +1680,17 @@
       "checked_at": "2026-09-12T15:12:19.219Z"
     },
     {
-      "spot": "garry-point",
-      "time": "2026-09-11T20:00",
-      "forecasted": 8.4,
-      "actual": 1,
-      "ratio": 0.11904761904761904,
+      "spot": "tsawwassen-south",
+      "time": "2026-12-17T07:00",
+      "forecasted": 12.1,
+      "actual": 11.9,
+      "ratio": 0.9834710743801653,
       "source": "live-station",
-      "station": "Sand Heads",
+      "station": "Tsawwassen Ferry Terminal",
       "regime": "synoptic",
-      "mismatch": true,
-      "reasoning": "Synoptic regime, but the magnitude missed — model agreement was 76%, so spread between models likely explains some of the gap. This hour already had a rider-feedback adjustment applied.",
-      "checked_at": "2026-09-12T03:56:03.624Z"
+      "mismatch": false,
+      "reasoning": null,
+      "checked_at": "2026-12-17T14:59:35.333Z"
     },
     {
       "spot": "tsawwassen-south",
@@ -2174,19 +2200,6 @@
       "checked_at": "2026-09-03T00:23:22.273Z"
     },
     {
-      "spot": "tsawwassen-south",
-      "time": "2026-08-30T13:00",
-      "forecasted": 9,
-      "actual": 4.1,
-      "ratio": 0.4555555555555555,
-      "source": "live-station",
-      "station": "White Rock, BC",
-      "regime": "synoptic",
-      "mismatch": true,
-      "reasoning": "Synoptic regime, but the magnitude missed — model agreement was 63%, so spread between models likely explains some of the gap.",
-      "checked_at": "2026-08-30T20:08:29.330Z"
-    },
-    {
       "spot": "crescent-beach",
       "time": "2026-11-04T08:00",
       "forecasted": 5.9,
@@ -2315,6 +2328,19 @@
       "mismatch": true,
       "reasoning": "Forecast showed calm/mixed and live wind came in lighter still — models were on the right track, just a bit high.",
       "checked_at": "2026-08-29T20:09:05.755Z"
+    },
+    {
+      "spot": "jericho-spanish-banks",
+      "time": "2026-12-17T07:00",
+      "forecasted": 12.2,
+      "actual": 3.5,
+      "ratio": 0.2868852459016394,
+      "source": "live-station",
+      "station": "Jericho Sailing Centre (beach)",
+      "regime": "mixed",
+      "mismatch": true,
+      "reasoning": "Forecast showed calm/mixed and live wind came in lighter still — models were on the right track, just a bit high. This hour already had a rider-feedback adjustment applied.",
+      "checked_at": "2026-12-17T14:59:35.333Z"
     },
     {
       "spot": "jericho-spanish-banks",
