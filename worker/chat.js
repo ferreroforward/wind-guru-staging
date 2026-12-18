@@ -923,6 +923,7 @@ const ALERT_SENDER_INFO = "WindLocal, a free wind forecast by Guillermo Ferrero,
 const COFFEE_URL = "https://buy.stripe.com/00wfZg2P27G82ry10k1wY00";
 const BTN = "display:inline-block;background:#F28C38;color:#0B2A3C;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:700";
 // The second button beside it (Dec 17 2026: "Visit the Site" and "Buy me Coffee" side by side).
+// Every email carries the coffee button (Dec 18 2026): alerts, the owner watch and the confirm email.
 const BTN2 = "display:inline-block;background:#0E7C86;color:#FFFFFF;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:700;margin-left:8px";
 const twoButtons = (siteUrl) => `<a href="${esc(siteUrl)}" style="${BTN}">Visit the Site</a> <a href="${esc(COFFEE_URL)}" style="${BTN2}">☕ Buy me Coffee</a>`;
 // KEEP IN STEP (Guillermo, Dec 11 2026): whenever a station is added to or
@@ -1098,7 +1099,8 @@ async function alertsSubscribe(request, env, body) {
       `<a href="${esc(confirmUrl)}" style="${BTN}">Turn on my alerts</a>`,
       `<b>Your alerts</b><br>${list.map((l) => "• " + esc(l)).join("<br>")}`,
       esc(often),
-      `${esc(coffee)}<br><a href="${esc(COFFEE_URL)}" style="color:#0E7C86;font-weight:700">☕ Buy me a coffee</a>`,
+      esc(coffee),
+      `<a href="${esc(COFFEE_URL)}" style="${BTN2.replace(";margin-left:8px", "")}">☕ Buy me Coffee</a>`,
       `If you didn't ask for this, ignore this email and nothing will be sent.`,
     ], `${esc(info)} · <a href="${esc(site)}" style="color:#0E7C86">${esc(siteHost(site))}</a>`));
   if (!ok) return json({ error: "The confirmation email couldn't be sent. Try again later.", code: "send" }, 502, env);
@@ -1658,8 +1660,8 @@ async function sendOwnerWatch(env, rec, lines) {
   const nowUrl = `${site}now.html`;
   const footer = `Forecaster watch for the site owner, from the chat worker. To stop it, remove WATCH_EMAIL from the worker's variables.`;
   const ok = await sendEmail(env, env.WATCH_EMAIL, subject,
-    `${own.outbox.join("\n\n")}\n\nLive wind: ${nowUrl}\n\n${footer}`,
-    emailHtml([...own.outbox.map((l) => esc(l)), `<a href="${esc(nowUrl)}" style="${BTN}">Visit the Site</a>`], esc(footer)));
+    `${own.outbox.join("\n\n")}\n\nVisit the site: ${nowUrl}\n☕ Buy me coffee: ${COFFEE_URL}\n\n${footer}`,
+    emailHtml([...own.outbox.map((l) => esc(l)), twoButtons(nowUrl)], esc(footer)));
   if (ok) own.outbox = [];
   return ok;
 }
